@@ -949,7 +949,7 @@ function loadState() {
     clients: [], bookings: [], payments: [], accounts: [],
     trips: (window.TRIPS_SEED || []).slice(),
     meta: { lastBackup: null },
-    settings: { supportWhatsapp: '201016311869', supportPhone: '01016311869', supportEmail: 'es12233566@gmail.com' }
+    settings: { supportWhatsapp: '201016311869', supportPhone: '01016311869', supportEmail: 'es12233566@gmail.com', payment: { vodafone: '01027003721', instapay: 'abdoessam780@instapay', branchNote: 'هتدفع في الفرع عند وصولك، والمكتب بيأكد الدفع بعد كده.' } }
   };
   try { localStorage.setItem(KEY, JSON.stringify(fresh)); } catch (e) { /* ignore */ }
   return fresh;
@@ -1096,7 +1096,7 @@ function openMyAccount() {
   const acc = currentAccount();
   if (!acc) { openAuth('login'); return; }
   const mine = state.bookings.filter((b) => b.accountId === acc.id);
-  const pay = (state.settings && state.settings.payment) || { title: 'فودافون كاش', value: '01027003721', note: 'حوّل المبلغ وابعت صورة التحويل على واتساب المكتب.' };
+  const pay = (state.settings && state.settings.payment) || { vodafone: '01027003721', instapay: 'abdoessam780@instapay', branchNote: 'هتدفع في الفرع عند وصولك.' };
   openSheet('حسابي', `
     <div class="acc-head">
       <div><strong>${esc(acc.name)}</strong><span dir="ltr">${esc(acc.phone)}</span></div>
@@ -1112,9 +1112,10 @@ function openMyAccount() {
         <span class="badge badge-blue">${b.status === 'new' ? 'جديد' : b.status === 'confirmed' ? 'مؤكد' : b.status === 'completed' ? 'مكتمل' : 'ملغي'}</span>
       </div>`).join('') : '<p class="muted" style="font-size:12.5px">مفيش طلبات لحد الآن.</p>'}
     <div class="pay-box">
-      <strong>طريقة الدفع</strong>
-      <p>${esc(pay.title)} — <b dir="ltr">${esc(pay.value)}</b></p>
-      <span>${esc(pay.note)}</span>
+      <strong>طرق الدفع</strong>
+      <p>فودافون كاش: <b dir="ltr">${esc(pay.vodafone || '—')}</b></p>
+      <p>إنستاباي: <b dir="ltr">${esc(pay.instapay || '—')}</b></p>
+      <span>${esc(pay.branchNote || '')}</span>
     </div>
   `, `<button class="btn btn-primary" id="accClose">تم</button>`);
   $('#accClose').addEventListener('click', closeBooking);
@@ -1125,6 +1126,7 @@ function openMyAccount() {
 let activeTripId = null;
 let pendingTrip = null;
 let passportImage = null;
+let proofImage = null;
 
 function openBooking(tripId) {
   const t = state.trips.find((x) => x.id === tripId);
@@ -1170,6 +1172,20 @@ function openBooking(tripId) {
         <div class="passport-preview" id="passportPreview"></div>
       </div>
       <div class="field full">
+        <label>طريقة الدفع</label>
+        <div class="branch-choice pay-choice">
+          <label class="radio-pill"><input type="radio" name="pay" value="branch" checked> الدفع في الفرع</label>
+          <label class="radio-pill"><input type="radio" name="pay" value="vodafone"> فودافون كاش</label>
+          <label class="radio-pill"><input type="radio" name="pay" value="instapay"> إنستاباي</label>
+        </div>
+        <div class="pay-hint" id="payHint"></div>
+      </div>
+      <div class="field full" id="proofField" hidden>
+        <label>إثبات الدفع (سكرين شوت التحويل — بيتضغط تلقائيًا)</label>
+        <input type="file" accept="image/*" id="proofInput">
+        <div class="passport-preview" id="proofPreview"></div>
+      </div>
+      <div class="field full">
         <label>ملاحظات (اختياري)</label>
         <textarea name="notes" placeholder="أي طلبات خاصة: غرفة عائلية، ترتيب مواصلات..."></textarea>
       </div>
@@ -1196,6 +1212,30 @@ function openBooking(tripId) {
   };
   document.querySelectorAll('input[name="branch"]').forEach((r) => r.addEventListener('change', togglePassport));
   togglePassport();
+  proofImage = null;
+  const payCfg = (state.settings && state.settings.payment) || {};
+  const refreshPay = () => {
+    const v = (document.querySelector('input[name="pay"]:checked') || {}).value || 'branch';
+    const isBranch = v === 'branch';
+    $('#proofField').hidden = isBranch;
+    $('#payHint').innerHTML = isBranch
+      ? `<span>${esc(payCfg.branchNote || 'هتدفع في الفرع عند وصولك.')}</span>`
+      : v === 'vodafone'
+        ? `<span>حوّل على فودافون كاش <b dir="ltr">${esc(payCfg.vodafone || '')}</b> وارفع صورة التحويل.</span>`
+        : `<span>حوّل على إنستاباي <b dir="ltr">${esc(payCfg.instapay || '')}</b> وارفع صورة التحويل.</span>`;
+  };
+  document.querySelectorAll('input[name="pay"]').forEach((r) => r.addEventListener('change', refreshPay));
+  refreshPay();
+  $('#proofInput').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) { proofImage = null; $('#proofPreview').innerHTML = ''; return; }
+    try {
+      const out = await compressImage(f, 1000, 0.7);
+      proofImage = out;
+      $('#proofPreview').innerHTML = `<img src="${out.dataUrl}" alt="إثبات الدفع" width="${out.width}" height="${out.height}"><span>تم الضغط: ${Math.round(out.dataUrl.length * 0.75 / 1024)} كيلوبايت</span>`;
+    } catch (err) { proofImage = null; $('#proofPreview').innerHTML = '<span class="text-red">الصورة غير صالحة.</span>'; }
+  });
+
   $('#passportInput').addEventListener('change', async (e) => {
     const f = e.target.files && e.target.files[0];
     if (!f) { passportImage = null; $('#passportPreview').innerHTML = ''; return; }
@@ -1238,6 +1278,8 @@ function submitRequest() {
   const nationalId = String(data.nationalId || '').trim();
   if (nationalId && !/^\d{14}$/.test(nationalId)) return fail('الرقم القومي لازم 14 رقم.');
   if (!branch && !passportImage) return fail('لازم ترفع صورة الجواز لو مش هتروح الفرع.');
+  const payMethod = (document.querySelector('input[name="pay"]:checked') || {}).value || 'branch';
+  if (payMethod !== 'branch' && !proofImage) return fail('ارفع صورة إثبات التحويل بعد ما تحوّل المبلغ.');
 
   const name = data.name.trim();
   let client = state.clients.find((c) => String(c.phone).replace(/[^\d]/g, '') === phone.replace(/[^\d]/g, ''));
@@ -1258,6 +1300,8 @@ function submitRequest() {
     nationalId,
     branch,
     passport: passportImage ? { dataUrl: passportImage.dataUrl, width: passportImage.width, height: passportImage.height } : null,
+    paymentMethod: payMethod,
+    paymentProof: proofImage ? { dataUrl: proofImage.dataUrl, width: proofImage.width, height: proofImage.height } : null,
     type: trip.type,
     destination: trip.destination,
     departDate: trip.departDate,
@@ -1287,7 +1331,9 @@ function submitRequest() {
         <div><span>عدد الأفراد</span><strong>${pax}</strong></div>
         <div><span>الإجمالي التقديري</span><strong>${money(total)}</strong></div>
       </div>
-      <p class="success-note">المكتب هيتواصل معاك على <b dir="ltr">${esc(phone)}</b> لتأكيد الحجز وتفاصيل الدفع. احتفظ برقم الطلب للمتابعة.</p>
+      <p class="success-note">${payMethod === 'branch'
+        ? 'هتدفع في الفرع عند وصولك. المكتب هيتواصل معاك على ' + esc(phone) + ' لتأكيد الحجز.'
+        : 'تم استلام إثبات التحويل، والمكتب هيراجعه ويأكد الدفع. المكتب هيتواصل معاك على ' + esc(phone) + '.'} احتفظ برقم الطلب للمتابعة.</p>
     </div>`;
   $('#bookFoot').innerHTML = `<button class="btn btn-primary" id="bookAnother">حجز رحلة تانية</button>
     <button class="btn" id="closeSuccess">تم</button>`;

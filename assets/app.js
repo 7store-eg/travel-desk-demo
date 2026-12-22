@@ -87,9 +87,9 @@ function normalize(st) {
     supportWhatsapp: '201016311869',
     supportPhone: '01016311869',
     supportEmail: 'es12233566@gmail.com',
-    payment: { title: 'فودافون كاش', value: '01027003721', note: 'حوّل المبلغ وابعت صورة التحويل على واتساب المكتب.' }
+    payment: { vodafone: '01027003721', instapay: 'abdoessam780@instapay', branchNote: 'هتدفع في الفرع عند وصولك.' }
   }, st.settings || {});
-  st.settings.payment = Object.assign({ title: 'فودافون كاش', value: '01027003721', note: 'حوّل المبلغ وابعت صورة التحويل على واتساب المكتب.' }, st.settings.payment || {});
+  st.settings.payment = Object.assign({ vodafone: '01027003721', instapay: 'abdoessam780@instapay', branchNote: 'هتدفع في الفرع عند وصولك.' }, st.settings.payment || {});
   return st;
 }
 
@@ -455,7 +455,7 @@ function renderBookingsBody() {
           return `<tr>
             <td>
               <div class="cell-main">${esc(clientName(b.clientId))}</div>
-              <div class="cell-sub">${esc(b.ref)}${b.source === 'website' ? ' <span class="badge badge-blue" style="padding:1px 6px;font-size:10px">الموقع</span>' : ''}</div>
+              <div class="cell-sub">${esc(b.ref)}${b.source === 'website' ? ' <span class="badge badge-blue" style="padding:1px 6px;font-size:10px">الموقع</span>' : ''}${b.paymentMethod ? ` <span class="badge badge-gray" style="padding:1px 6px;font-size:10px">${PAY_METHOD_LABEL[b.paymentMethod] || ''}</span>` : ''}</div>
             </td>
             <td><span class="type-tag"><span class="type-dot ${TYPE_CLASS[b.type]}"></span>${TYPES[b.type]}</span></td>
             <td>${esc(b.destination)}</td>
@@ -469,6 +469,7 @@ function renderBookingsBody() {
             <td>
               <div class="row-actions">
                 ${b.status !== 'cancelled' && ps.remaining > 0 ? `<button class="btn btn-sm" data-action="add-payment" data-id="${b.id}">دفعة</button>` : ''}
+                ${b.paymentMethod ? `<button class="btn btn-sm" data-action="booking-payment" data-id="${b.id}">الدفع</button>` : ''}
                 <button class="icon-btn" title="تعديل" data-action="edit-booking" data-id="${b.id}">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h4l10-10-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>
                 </button>
@@ -697,6 +698,46 @@ function paymentForm(bookingId) {
     closeModal();
     toast(`تم تسجيل دفعة ${money(amount)} على الحجز ${b.ref}`);
     render();
+  });
+}
+
+/* ---------------- booking payment (admin) ---------------- */
+const PAY_METHOD_LABEL = { branch: 'الفرع', vodafone: 'فودافون كاش', instapay: 'إنستاباي' };
+
+function openBookingPayment(id) {
+  const b = state.bookings.find((x) => x.id === id);
+  if (!b) return;
+  const ps = payState(b);
+  const method = b.paymentMethod || 'branch';
+  const proof = b.paymentProof && b.paymentProof.dataUrl;
+  openModal('دفع الحجز ' + b.ref, `
+    <div class="acc-rows" style="padding-top:0">
+      <div><span>العميل</span><b>${esc(clientName(b.clientId))}</b></div>
+      <div><span>الرحلة</span><b>${esc(b.destination)}</b></div>
+      <div><span>طريقة الدفع</span><b>${PAY_METHOD_LABEL[method] || method}</b></div>
+      <div><span>الإجمالي / المتبقي</span><b>${money(ps.total)} / ${money(ps.remaining)}</b></div>
+    </div>
+    <h4 class="acc-title">إثبات الدفع</h4>
+    ${proof ? `<img src="${proof}" alt="إثبات" style="width:100%;max-width:340px;border-radius:10px;border:1px solid var(--line)">`
+      : `<p class="muted" style="font-size:12.5px">${method === 'branch' ? 'العميل هيدفع في الفرع.' : 'مفيش صورة إثبات مرفوعة.'}</p>`}
+  `, `${ps.remaining > 0 ? '<button class="btn btn-primary" id="markPaid">تأكيد تم الدفع</button>' : '<span class="badge badge-green" style="align-self:center">مدفوع بالكامل</span>'}
+     <button class="btn" data-action="close-modal">إغلاق</button>`);
+
+  const btn = $('#markPaid');
+  if (btn) btn.addEventListener('click', () => {
+    state.payments.push({
+      id: uid('p'),
+      bookingId: b.id,
+      date: todayISO(),
+      amount: ps.remaining,
+      method: method === 'branch' ? 'كاش' : (PAY_METHOD_LABEL[method] || 'تحويل'),
+      note: 'تأكيد المكتب' + (proof ? ' — إثبات مرفوع' : '')
+    });
+    if (b.status === 'new') b.status = 'confirmed';
+    save();
+    closeModal();
+    render();
+    toast('تم تسجيل الدفع بالكامل');
   });
 }
 
@@ -1172,6 +1213,9 @@ document.addEventListener('click', (e) => {
     case 'client-profile':
       openClientProfile(id);
       break;
+    case 'booking-payment':
+      openBookingPayment(id);
+      break;
     case 'edit-client': {
       const c = state.clients.find((x) => x.id === id);
       if (c) clientForm(c);
@@ -1242,9 +1286,9 @@ document.addEventListener('click', (e) => {
       state.settings.supportEmail = (data.supportEmail || '').trim();
       state.settings.supportPhone = (data.supportPhone || '').trim();
       state.settings.payment = {
-        title: (data.payTitle || '').trim() || 'فودافون كاش',
-        value: (data.payValue || '').trim(),
-        note: (data.payNote || '').trim()
+        vodafone: (data.payVodafone || '').trim(),
+        instapay: (data.payInstapay || '').trim(),
+        branchNote: (data.payBranchNote || '').trim()
       };
       save();
       render();
@@ -1456,9 +1500,9 @@ function renderSettings() {
             <div class="field"><label>رقم واتساب الدعم</label><input name="supportWhatsapp" value="${esc(state.settings.supportWhatsapp)}" dir="ltr"></div>
             <div class="field"><label>إيميل الدعم</label><input name="supportEmail" value="${esc(state.settings.supportEmail)}" dir="ltr"></div>
             <div class="field full"><label>رقم الهاتف</label><input name="supportPhone" value="${esc(state.settings.supportPhone)}" dir="ltr"></div>
-            <div class="field"><label>طريقة الدفع (اسم)</label><input name="payTitle" value="${esc(state.settings.payment.title)}"></div>
-            <div class="field"><label>رقم/حساب الدفع</label><input name="payValue" value="${esc(state.settings.payment.value)}" dir="ltr"></div>
-            <div class="field full"><label>تعليمات الدفع للعميل</label><input name="payNote" value="${esc(state.settings.payment.note)}"></div>
+            <div class="field"><label>فودافون كاش</label><input name="payVodafone" value="${esc(state.settings.payment.vodafone || '')}" dir="ltr"></div>
+            <div class="field"><label>إنستاباي</label><input name="payInstapay" value="${esc(state.settings.payment.instapay || '')}" dir="ltr"></div>
+            <div class="field full"><label>ملاحظة الدفع في الفرع</label><input name="payBranchNote" value="${esc(state.settings.payment.branchNote || '')}"></div>
           </form>
           <div class="btn-row"><button class="btn btn-sm" data-action="save-support">حفظ بيانات التواصل</button></div>
         </div>
