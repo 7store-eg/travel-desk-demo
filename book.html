@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>احجز رحلتك — مكتب الرحلات</title>
+<meta name="description" content="الرحلات المتاحة للحجز — مكتب الرحلات">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23103c5e'/%3E%3Cpath d='M14 36l36-16-9 17-11 3-4 9-3-7-9-6z' fill='%23d4a24a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body class="pub">
+
+<header class="pub-top">
+  <div class="pub-brand">
+    <div class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M3 13.5l18-8-4.6 9.2-5.2 1.6-1.9 4.3-1.5-3.6L3 13.5z" fill="currentColor"/></svg>
+    </div>
+    <div class="brand-text">
+      <strong>مكتب الرحلات</strong>
+      <span>احجز رحلتك القادمة</span>
+    </div>
+  </div>
+  <a class="btn btn-sm pub-login" href="index.html">دخول المكتب</a>
+</header>
+
+<main class="pub-main">
+  <section class="pub-hero">
+    <h1>اختار رحلتك وسيب الباقي علينا</h1>
+    <p>الرحلات المتاحة دلوقتي — اختار اللي يناسبك، ابعت طلب الحجز، والمكتب هيتواصل معاك لتأكيد الدفع.</p>
+    <div class="pub-hero-facts">
+      <span><b id="tripsCount">6</b> رحلات متاحة</span>
+      <span>أسعار للفرد</span>
+      <span>تأكيد من المكتب قبل الدفع</span>
+    </div>
+  </section>
+
+  <div class="pub-section-head">
+    <h2>الرحلات المتاحة</h2>
+    <p>الأماكن محدودة — الحجز بترتيب الطلبات</p>
+  </div>
+  <div class="trips-grid" id="trips"></div>
+  <p class="pub-foot">مكتب الرحلات — للاستفسار تواصل مع المكتب على الرقم اللي وصلك في تأكيد الطلب.</p>
+</main>
+
+<div class="modal-backdrop" id="bookBackdrop" hidden>
+  <div class="modal pub-modal" role="dialog" aria-modal="true" aria-labelledby="bookTitle">
+    <div class="modal-head">
+      <h2 id="bookTitle">طلب حجز</h2>
+      <button class="icon-btn" id="bookClose" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="bookBody"></div>
+    <div class="modal-foot" id="bookFoot"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/trips.js"></script>
+<script src="assets/book.js"></script>
+</body>
+</html>

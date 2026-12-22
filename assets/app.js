@@ -69,7 +69,7 @@ function payState(b) {
   const paid = paidFor(b.id);
   const total = Number(b.total) || 0;
   const remaining = Math.max(total - paid, 0);
-  const st = paid >= total && total > 0 ? 'paid' : paid > 0 ? 'partial' : 'deferred';
+  const st = paid >= total && total > 0 ? 'paid' : (paid > 0 || b.source === 'website') ? 'partial' : 'deferred';
   return { paid, total, remaining, state: st };
 }
 function activeBookings() { return state.bookings.filter((b) => b.status !== 'cancelled'); }
@@ -80,6 +80,7 @@ function normalize(st) {
   st.clients = Array.isArray(st.clients) ? st.clients : [];
   st.bookings = Array.isArray(st.bookings) ? st.bookings : [];
   st.payments = Array.isArray(st.payments) ? st.payments : [];
+  st.trips = Array.isArray(st.trips) && st.trips.length ? st.trips : (window.TRIPS_SEED || []).slice();
   st.meta = Object.assign({ lastBackup: null }, st.meta || {});
   st.settings = Object.assign({
     supportWhatsapp: '201016311869',
@@ -264,7 +265,7 @@ function renderDashboard() {
               ${latest.map((b) => {
                 const ps = payState(b);
                 return `<tr>
-                  <td><div class="cell-main">${esc(clientName(b.clientId))}</div><div class="cell-sub">${esc(b.ref)} · ${esc(TYPES[b.type])}</div></td>
+                  <td><div class="cell-main">${esc(clientName(b.clientId))}</div><div class="cell-sub">${esc(b.ref)}${b.source === 'website' ? ' · الموقع' : ''} · ${esc(TYPES[b.type])}</div></td>
                   <td>${esc(b.destination)}</td>
                   <td class="nowrap">${fmtDate(b.departDate)}</td>
                   <td class="num hide-sm">${money(b.total)}</td>
@@ -350,10 +351,16 @@ function renderBookings() {
     <div class="card">
       <div class="card-head">
         <div><h2>قائمة الحجوزات</h2><p id="bookingsCount">—</p></div>
-        <button class="btn btn-primary btn-sm" data-action="new-booking">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
-          حجز جديد
-        </button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a class="btn btn-sm" href="book.html" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 010 18 15 15 0 010-18"/></svg>
+            واجهة العميل
+          </a>
+          <button class="btn btn-primary btn-sm" data-action="new-booking">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+            حجز جديد
+          </button>
+        </div>
       </div>
       <div class="filters" id="bookingFilters">
         ${filterField('بحث', `<div class="search-field">
@@ -445,7 +452,7 @@ function renderBookingsBody() {
           return `<tr>
             <td>
               <div class="cell-main">${esc(clientName(b.clientId))}</div>
-              <div class="cell-sub">${esc(b.ref)}</div>
+              <div class="cell-sub">${esc(b.ref)}${b.source === 'website' ? ' <span class="badge badge-blue" style="padding:1px 6px;font-size:10px">الموقع</span>' : ''}</div>
             </td>
             <td><span class="type-tag"><span class="type-dot ${TYPE_CLASS[b.type]}"></span>${TYPES[b.type]}</span></td>
             <td>${esc(b.destination)}</td>
