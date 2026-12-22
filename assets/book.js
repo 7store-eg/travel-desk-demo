@@ -71,6 +71,8 @@ function renderTrips() {
   el.innerHTML = trips.map((t) => {
     const soldOut = !t.seats || t.seats <= 0;
     return `<article class="trip-card ${soldOut ? 'sold-out' : ''}">
+      ${t.image ? `<img class="trip-img" src="${t.image}" width="800" height="500" alt="${esc(t.destination)}" loading="lazy" decoding="async">` : ''}
+      <div class="trip-body">
       <div class="trip-top">
         <span class="type-tag"><span class="type-dot ${TYPE_CLASS[t.type]}"></span>${TYPES[t.type] || ''}</span>
         <span class="badge ${soldOut ? 'badge-red' : 'badge-green'}">${soldOut ? 'اكتمل العدد' : t.seats + ' مكان متاح'}</span>
@@ -85,6 +87,7 @@ function renderTrips() {
       <div class="trip-foot">
         <div class="trip-price"><strong>${money(t.pricePerPerson)}</strong><span>للفرد</span></div>
         <button class="btn btn-primary" data-book="${t.id}" ${soldOut ? 'disabled' : ''}>${soldOut ? 'غير متاح' : 'احجز الرحلة'}</button>
+      </div>
       </div>
     </article>`;
   }).join('');
@@ -212,7 +215,6 @@ function submitRequest() {
     <button class="btn" id="closeSuccess">تم</button>`;
   $('#bookAnother').addEventListener('click', () => { closeBooking(); renderTrips(); });
   $('#closeSuccess').addEventListener('click', () => { closeBooking(); renderTrips(); });
-  renderTrips();
 }
 
 /* ---------------- wiring ---------------- */
@@ -225,3 +227,46 @@ $('#bookBackdrop').addEventListener('click', (e) => { if (e.target.id === 'bookB
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeBooking(); });
 
 renderTrips();
+
+/* ---------------- splash & first paint ---------------- */
+const bootAt = (window.performance && performance.now) ? performance.now() : 0;
+
+function hideSplash() {
+  const sp = document.getElementById('splash');
+  if (!sp) return;
+  sp.classList.add('hide');
+  setTimeout(() => { if (sp.parentNode) sp.remove(); }, 420);
+}
+
+function firstPaintReady() {
+  const el = document.getElementById('trips');
+  if (el) el.setAttribute('aria-busy', 'false');
+
+  /* نخفي شاشة التحميل بعد ما التنسيق والبيانات يجهزوا — وبحد أقصى بسيط */
+  const minWait = Math.max(0, 260 - (((window.performance && performance.now) ? performance.now() : 0) - bootAt));
+  let done = false;
+  const finish = () => { if (done) return; done = true; setTimeout(hideSplash, minWait); };
+
+  const links = Array.from(document.querySelectorAll('link[rel="stylesheet"]'));
+  let pending = 0;
+  links.forEach((l) => {
+    if (l.sheet) return;
+    pending++;
+    l.addEventListener('load', () => { if (--pending === 0) finish(); }, { once: true });
+    l.addEventListener('error', () => { if (--pending === 0) finish(); }, { once: true });
+  });
+  if (pending === 0) finish();
+  setTimeout(finish, 1800);
+}
+
+/* لو التحميل اتأخر: رسالة واضحة بدل شاشة واقفة */
+setTimeout(() => {
+  const slow = document.getElementById('splashSlow');
+  if (slow) slow.classList.add('show');
+}, 2200);
+
+/* شبكة أمان: الشاشة تختفي على أي حال حتى لو حصل خطأ */
+setTimeout(hideSplash, 2500);
+
+renderTrips();
+firstPaintReady();
