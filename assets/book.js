@@ -40,12 +40,13 @@ function loadState() {
         s.clients = Array.isArray(s.clients) ? s.clients : [];
         s.payments = Array.isArray(s.payments) ? s.payments : [];
         s.trips = Array.isArray(s.trips) && s.trips.length ? s.trips : (window.TRIPS_SEED || []).slice();
+        s.accounts = Array.isArray(s.accounts) ? s.accounts : [];
         return s;
       }
     }
   } catch (e) { /* ignore */ }
   const fresh = {
-    clients: [], bookings: [], payments: [],
+    clients: [], bookings: [], payments: [], accounts: [],
     trips: (window.TRIPS_SEED || []).slice(),
     meta: { lastBackup: null },
     settings: { supportWhatsapp: '201016311869', supportPhone: '01016311869', supportEmail: 'es12233566@gmail.com' }
@@ -61,6 +62,47 @@ function save() {
 function nextRef() {
   const nums = state.bookings.map((b) => parseInt(String(b.ref).replace(/\D/g, ''), 10) || 0);
   return 'TR-' + (Math.max(1000, ...nums) + 1);
+}
+
+/* ---------------- customer account ---------------- */
+const ACC_KEY = 'traveldesk.account';
+
+function currentAccount() {
+  try {
+    const id = localStorage.getItem(ACC_KEY);
+    if (!id) return null;
+    return (state.accounts || []).find((a) => a.id === id) || null;
+  } catch (e) { return null; }
+}
+function setAccount(id) {
+  try { if (id) localStorage.setItem(ACC_KEY, id); else localStorage.removeItem(ACC_KEY); } catch (e) { /* ignore */ }
+  renderAccountBtn();
+}
+function renderAccountBtn() {
+  const btn = document.getElementById('accountBtn');
+  if (!btn) return;
+  const acc = currentAccount();
+  btn.textContent = acc ? acc.name.split(' ')[0] + ' — حسابي' : 'دخول / حساب جديد';
+}
+
+/* ضغط أي صورة قبل الحفظ (WebP بحد أقصى 1000px) */
+function compressImage(file, maxSide = 1000, quality = 0.7) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      let w = img.naturalWidth, h = img.naturalHeight;
+      const scale = Math.min(1, maxSide / Math.max(w, h));
+      w = Math.round(w * scale); h = Math.round(h * scale);
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      resolve({ dataUrl: c.toDataURL('image/webp', quality), width: w, height: h });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image')); };
+    img.src = url;
+  });
 }
 
 /* ---------------- trips ---------------- */
@@ -93,12 +135,101 @@ function renderTrips() {
   }).join('');
 }
 
+/* ---------------- sheets ---------------- */
+function openSheet(title, body, foot) {
+  $('#bookTitle').textContent = title;
+  $('#bookBody').innerHTML = body;
+  $('#bookFoot').innerHTML = foot || '';
+  $('#bookBackdrop').hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+
+function openAuth(mode) {
+  const isLogin = mode !== 'register';
+  openSheet(isLogin ? 'تسجيل الدخول' : 'حساب جديد', `
+    <div class="auth-switch">
+      <button class="${isLogin ? 'active' : ''}" data-auth="login">دخول</button>
+      <button class="${isLogin ? '' : 'active'}" data-auth="register">حساب جديد</button>
+    </div>
+    <form id="authForm" class="form-grid" novalidate>
+      ${isLogin ? '' : `<div class="field full"><label>الاسم بالكامل</label><input name="name" required></div>`}
+      <div class="field ${isLogin ? 'full' : ''}"><label>رقم الموبايل</label><input name="phone" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" required></div>
+      <div class="field ${isLogin ? 'full' : ''}"><label>كلمة المرور</label><input name="password" type="password" dir="ltr" required></div>
+      ${isLogin ? '' : `<div class="field"><label>الإيميل (اختياري)</label><input name="email" type="email" dir="ltr"></div>
+      <div class="field"><label>الرقم القومي (اختياري)</label><input name="nationalId" inputmode="numeric" maxlength="14" dir="ltr"></div>`}
+      <div class="form-error" id="authError"></div>
+    </form>
+    <p class="book-note">حسابك بيخلي المكتب يشوف بياناتك وطلباتك، وتقدر تتابع حالة الدفع من هنا.</p>
+  `, `<button class="btn btn-primary" id="authSubmit">${isLogin ? 'دخول' : 'إنشاء الحساب'}</button>
+      <button class="btn" id="authCancel">إلغاء</button>`);
+
+  $('#authCancel').addEventListener('click', closeBooking);
+  document.querySelectorAll('[data-auth]').forEach((b) => b.addEventListener('click', () => openAuth(b.dataset.auth)));
+  $('#authSubmit').addEventListener('click', () => {
+    const f = $('#authForm');
+    const d = Object.fromEntries(new FormData(f).entries());
+    const err = $('#authError');
+    const fail = (m) => { err.textContent = m; err.classList.add('show'); };
+    const phone = String(d.phone || '').replace(/[^\d+]/g, '');
+    if (!/^\+?\d{10,15}$/.test(phone)) return fail('رقم الموبايل غير صحيح.');
+    if (!d.password || d.password.length < 4) return fail('كلمة المرور 4 حروف على الأقل.');
+
+    if (isLogin) {
+      const acc = (state.accounts || []).find((a) => a.phone === phone && a.password === d.password);
+      if (!acc) return fail('الرقم أو كلمة المرور غير صحيحة.');
+      setAccount(acc.id);
+      closeBooking();
+      if (pendingTrip) { const id = pendingTrip; pendingTrip = null; openBooking(id); }
+      return;
+    }
+    if ((state.accounts || []).some((a) => a.phone === phone)) return fail('الرقم ده مسجل بالفعل — سجّل دخول.');
+    const acc = { id: uid('acc'), name: String(d.name || '').trim(), phone, email: String(d.email || '').trim(), nationalId: String(d.nationalId || '').trim(), password: d.password, createdAt: todayISO() };
+    state.accounts.push(acc);
+    save();
+    setAccount(acc.id);
+    closeBooking();
+    if (pendingTrip) { const id = pendingTrip; pendingTrip = null; openBooking(id); }
+  });
+}
+
+function openMyAccount() {
+  const acc = currentAccount();
+  if (!acc) { openAuth('login'); return; }
+  const mine = state.bookings.filter((b) => b.accountId === acc.id);
+  const pay = (state.settings && state.settings.payment) || { title: 'فودافون كاش', value: '01027003721', note: 'حوّل المبلغ وابعت صورة التحويل على واتساب المكتب.' };
+  openSheet('حسابي', `
+    <div class="acc-head">
+      <div><strong>${esc(acc.name)}</strong><span dir="ltr">${esc(acc.phone)}</span></div>
+      <button class="btn btn-sm" id="accLogout">خروج</button>
+    </div>
+    <div class="acc-rows">
+      <div><span>الرقم القومي</span><b dir="ltr">${esc(acc.nationalId || '—')}</b></div>
+      <div><span>الإيميل</span><b dir="ltr">${esc(acc.email || '—')}</b></div>
+    </div>
+    <h4 class="acc-title">طلباتي (${mine.length})</h4>
+    ${mine.length ? mine.map((b) => `<div class="acc-booking">
+        <div><strong>${esc(b.destination)}</strong><span>${esc(b.ref)} · ${b.pax} أفراد · ${money(b.total)}</span></div>
+        <span class="badge badge-blue">${b.status === 'new' ? 'جديد' : b.status === 'confirmed' ? 'مؤكد' : b.status === 'completed' ? 'مكتمل' : 'ملغي'}</span>
+      </div>`).join('') : '<p class="muted" style="font-size:12.5px">مفيش طلبات لحد الآن.</p>'}
+    <div class="pay-box">
+      <strong>طريقة الدفع</strong>
+      <p>${esc(pay.title)} — <b dir="ltr">${esc(pay.value)}</b></p>
+      <span>${esc(pay.note)}</span>
+    </div>
+  `, `<button class="btn btn-primary" id="accClose">تم</button>`);
+  $('#accClose').addEventListener('click', closeBooking);
+  $('#accLogout').addEventListener('click', () => { setAccount(null); closeBooking(); renderTrips(); });
+}
+
 /* ---------------- booking sheet ---------------- */
 let activeTripId = null;
+let pendingTrip = null;
+let passportImage = null;
 
 function openBooking(tripId) {
   const t = state.trips.find((x) => x.id === tripId);
   if (!t || t.seats <= 0) return;
+  const acc = currentAccount();
   activeTripId = tripId;
   $('#bookTitle').textContent = 'طلب حجز — ' + t.destination;
   $('#bookBody').innerHTML = `
@@ -112,15 +243,31 @@ function openBooking(tripId) {
     <form id="bookForm" class="form-grid" novalidate>
       <div class="field full">
         <label>الاسم بالكامل</label>
-        <input name="name" placeholder="مثال: أحمد محمود" autocomplete="name" required>
+        <input name="name" value="${acc ? esc(acc.name) : ''}" placeholder="مثال: أحمد محمود" autocomplete="name" required>
       </div>
       <div class="field">
         <label>رقم الموبايل / واتساب</label>
-        <input name="phone" placeholder="01xxxxxxxxx" inputmode="tel" autocomplete="tel" dir="ltr" required>
+        <input name="phone" value="${acc ? esc(acc.phone) : ''}" placeholder="01xxxxxxxxx" inputmode="tel" autocomplete="tel" dir="ltr" required>
+      </div>
+      <div class="field">
+        <label>الرقم القومي</label>
+        <input name="nationalId" value="${acc ? esc(acc.nationalId || '') : ''}" placeholder="14 رقم" inputmode="numeric" maxlength="14" dir="ltr">
       </div>
       <div class="field">
         <label>عدد الأفراد</label>
         <input name="pax" type="number" min="1" max="${t.seats}" value="1" inputmode="numeric" required>
+      </div>
+      <div class="field full">
+        <label>هتروح الفرع؟</label>
+        <div class="branch-choice">
+          <label class="radio-pill"><input type="radio" name="branch" value="yes" checked> هروح الفرع بنفسي</label>
+          <label class="radio-pill"><input type="radio" name="branch" value="no"> مش هروح — محتاج رفع صورة الجواز</label>
+        </div>
+      </div>
+      <div class="field full" id="passportField" hidden>
+        <label>صورة الجواز (بتتضغط تلقائيًا)</label>
+        <input name="passport" type="file" accept="image/*" id="passportInput">
+        <div class="passport-preview" id="passportPreview"></div>
       </div>
       <div class="field full">
         <label>ملاحظات (اختياري)</label>
@@ -142,6 +289,26 @@ function openBooking(tripId) {
   refreshTotal();
   $('#bookForm').pax.addEventListener('input', refreshTotal);
 
+  passportImage = null;
+  const togglePassport = () => {
+    const no = document.querySelector('input[name="branch"]:checked').value === 'no';
+    $('#passportField').hidden = !no;
+  };
+  document.querySelectorAll('input[name="branch"]').forEach((r) => r.addEventListener('change', togglePassport));
+  togglePassport();
+  $('#passportInput').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) { passportImage = null; $('#passportPreview').innerHTML = ''; return; }
+    try {
+      const out = await compressImage(f, 1000, 0.7);
+      passportImage = out;
+      $('#passportPreview').innerHTML = `<img src="${out.dataUrl}" alt="صورة الجواز" width="${out.width}" height="${out.height}"><span>تم الضغط: ${Math.round(out.dataUrl.length * 0.75 / 1024)} كيلوبايت</span>`;
+    } catch (err) {
+      passportImage = null;
+      $('#passportPreview').innerHTML = '<span class="text-red">الصورة غير صالحة — جرّب صورة تانية.</span>';
+    }
+  });
+
   $('#cancelBook').addEventListener('click', closeBooking);
   $('#sendRequest').addEventListener('click', submitRequest);
   setTimeout(() => $('#bookForm').name.focus(), 60);
@@ -157,6 +324,7 @@ function submitRequest() {
   const form = $('#bookForm');
   const data = Object.fromEntries(new FormData(form).entries());
   const trip = state.trips.find((x) => x.id === activeTripId);
+  const account = currentAccount();
   const err = $('#bookError');
   const fail = (m) => { err.textContent = m; err.classList.add('show'); };
   const pax = Number(data.pax || 0);
@@ -166,12 +334,18 @@ function submitRequest() {
   if (!/^(\+?\d{10,15})$/.test(phone)) return fail('رقم الموبايل غير صحيح — اكتبه 11 رقم مثل 01012345678.');
   if (!pax || pax < 1) return fail('عدد الأفراد لازم يكون فرد واحد على الأقل.');
   if (pax > trip.seats) return fail('المتاح ' + trip.seats + ' مكان بس على الرحلة دي.');
+  const branch = (document.querySelector('input[name="branch"]:checked') || {}).value === 'yes';
+  const nationalId = String(data.nationalId || '').trim();
+  if (nationalId && !/^\d{14}$/.test(nationalId)) return fail('الرقم القومي لازم 14 رقم.');
+  if (!branch && !passportImage) return fail('لازم ترفع صورة الجواز لو مش هتروح الفرع.');
 
   const name = data.name.trim();
   let client = state.clients.find((c) => String(c.phone).replace(/[^\d]/g, '') === phone.replace(/[^\d]/g, ''));
   if (!client) {
-    client = { id: uid('c'), name, phone, email: '', notes: 'طلب حجز من الموقع', createdAt: todayISO() };
+    client = { id: uid('c'), name, phone, email: (account && account.email) || '', nationalId, notes: 'طلب حجز من الموقع', createdAt: todayISO() };
     state.clients.push(client);
+  } else if (nationalId && !client.nationalId) {
+    client.nationalId = nationalId;
   }
 
   const total = trip.pricePerPerson * pax;
@@ -180,6 +354,10 @@ function submitRequest() {
     id: uid('b'),
     ref,
     clientId: client.id,
+    accountId: account ? account.id : '',
+    nationalId,
+    branch,
+    passport: passportImage ? { dataUrl: passportImage.dataUrl, width: passportImage.width, height: passportImage.height } : null,
     type: trip.type,
     destination: trip.destination,
     departDate: trip.departDate,
@@ -220,7 +398,13 @@ function submitRequest() {
 /* ---------------- wiring ---------------- */
 document.addEventListener('click', (e) => {
   const bookBtn = e.target.closest('[data-book]');
-  if (bookBtn && !bookBtn.disabled) openBooking(bookBtn.dataset.book);
+  if (bookBtn && !bookBtn.disabled) {
+    if (!currentAccount()) { pendingTrip = bookBtn.dataset.book; openAuth('register'); return; }
+    openBooking(bookBtn.dataset.book);
+  }
+});
+document.getElementById('accountBtn').addEventListener('click', () => {
+  if (currentAccount()) openMyAccount(); else openAuth('login');
 });
 $('#bookClose').addEventListener('click', closeBooking);
 $('#bookBackdrop').addEventListener('click', (e) => { if (e.target.id === 'bookBackdrop') closeBooking(); });
@@ -269,4 +453,5 @@ setTimeout(() => {
 setTimeout(hideSplash, 2500);
 
 renderTrips();
+renderAccountBtn();
 firstPaintReady();

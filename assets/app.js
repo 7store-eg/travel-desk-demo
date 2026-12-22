@@ -81,12 +81,15 @@ function normalize(st) {
   st.bookings = Array.isArray(st.bookings) ? st.bookings : [];
   st.payments = Array.isArray(st.payments) ? st.payments : [];
   st.trips = Array.isArray(st.trips) && st.trips.length ? st.trips : (window.TRIPS_SEED || []).slice();
+  st.accounts = Array.isArray(st.accounts) ? st.accounts : [];
   st.meta = Object.assign({ lastBackup: null }, st.meta || {});
   st.settings = Object.assign({
     supportWhatsapp: '201016311869',
     supportPhone: '01016311869',
-    supportEmail: 'es12233566@gmail.com'
+    supportEmail: 'es12233566@gmail.com',
+    payment: { title: 'فودافون كاش', value: '01027003721', note: 'حوّل المبلغ وابعت صورة التحويل على واتساب المكتب.' }
   }, st.settings || {});
+  st.settings.payment = Object.assign({ title: 'فودافون كاش', value: '01027003721', note: 'حوّل المبلغ وابعت صورة التحويل على واتساب المكتب.' }, st.settings.payment || {});
   return st;
 }
 
@@ -697,6 +700,68 @@ function paymentForm(bookingId) {
   });
 }
 
+/* ---------------- client profile (admin) ---------------- */
+function compressImage(file, maxSide = 1000, quality = 0.7) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      let w = img.naturalWidth, h = img.naturalHeight;
+      const scale = Math.min(1, maxSide / Math.max(w, h));
+      w = Math.round(w * scale); h = Math.round(h * scale);
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      resolve({ dataUrl: c.toDataURL('image/webp', quality), width: w, height: h });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image')); };
+    img.src = url;
+  });
+}
+
+function openClientProfile(id) {
+  const c = state.clients.find((x) => x.id === id);
+  if (!c) return;
+  const bookings = state.bookings.filter((b) => b.clientId === id);
+  const withPass = bookings.filter((b) => b.passport && b.passport.dataUrl);
+  const passport = (c.passport && c.passport.dataUrl) || (withPass[0] && withPass[0].passport.dataUrl) || '';
+  const last = bookings[bookings.length - 1];
+  openModal('ملف العميل', `
+    <div class="acc-rows" style="padding-top:0">
+      <div><span>الاسم</span><b>${esc(c.name)}</b></div>
+      <div><span>الموبايل</span><b dir="ltr">${esc(c.phone)}</b></div>
+      <div><span>الإيميل</span><b dir="ltr">${esc(c.email || '—')}</b></div>
+      <div><span>الرقم القومي</span><b dir="ltr">${esc(c.nationalId || (last && last.nationalId) || '—')}</b></div>
+      <div><span>الحجوزات</span><b>${bookings.length}</b></div>
+      <div><span>الفرع</span><b>${last ? (last.branch === false ? 'مش هيروح الفرع' : last.branch === true ? 'هيروح الفرع' : '—') : '—'}</b></div>
+    </div>
+    <h4 class="acc-title">صورة الجواز</h4>
+    ${passport ? `<img src="${passport}" alt="جواز" style="width:100%;max-width:320px;border-radius:10px;border:1px solid var(--line)">` : '<p class="muted" style="font-size:12.5px">مفيش صورة جواز محفوظة للعميل ده.</p>'}
+    <div class="field" style="margin-top:12px">
+      <label>رفع/تغيير صورة من عندك (بتتضغط تلقائيًا)</label>
+      <input type="file" id="adminPassport" accept="image/*">
+    </div>
+  `, `<button class="btn btn-primary" id="saveProfile">حفظ</button><button class="btn" data-action="close-modal">إغلاق</button>`);
+
+  let newPassport = null;
+  $('#adminPassport').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    try {
+      newPassport = await compressImage(f, 1000, 0.7);
+      toast('تم ضغط الصورة (' + Math.round(newPassport.dataUrl.length * 0.75 / 1024) + ' كيلوبايت)');
+    } catch (err) { toast('الصورة غير صالحة'); }
+  });
+  $('#saveProfile').addEventListener('click', () => {
+    if (newPassport) c.passport = newPassport;
+    save();
+    closeModal();
+    render();
+    toast('تم حفظ ملف العميل');
+  });
+}
+
 /* ---------------- clients view ---------------- */
 function renderClients() {
   const f = filters.clients;
@@ -759,6 +824,7 @@ function renderClientsBody() {
         <div class="client-stat"><span>المتبقي</span><strong class="${remaining > 0 ? 'text-red' : 'muted'}">${remaining > 0 ? money(remaining) : '—'}</strong></div>
       </div>
       <div style="display:flex;gap:8px">
+        <button class="btn btn-sm" data-action="client-profile" data-id="${c.id}">الملف الكامل</button>
         <button class="btn btn-sm" data-action="client-bookings" data-id="${c.id}">حجوزات العميل</button>
         <button class="btn btn-sm" data-action="new-booking-for" data-id="${c.id}">حجز جديد</button>
       </div>
@@ -1103,6 +1169,9 @@ document.addEventListener('click', (e) => {
     case 'new-client':
       clientForm(null);
       break;
+    case 'client-profile':
+      openClientProfile(id);
+      break;
     case 'edit-client': {
       const c = state.clients.find((x) => x.id === id);
       if (c) clientForm(c);
@@ -1172,6 +1241,11 @@ document.addEventListener('click', (e) => {
       state.settings.supportWhatsapp = (data.supportWhatsapp || '').trim();
       state.settings.supportEmail = (data.supportEmail || '').trim();
       state.settings.supportPhone = (data.supportPhone || '').trim();
+      state.settings.payment = {
+        title: (data.payTitle || '').trim() || 'فودافون كاش',
+        value: (data.payValue || '').trim(),
+        note: (data.payNote || '').trim()
+      };
       save();
       render();
       toast('تم حفظ بيانات التواصل');
@@ -1382,6 +1456,9 @@ function renderSettings() {
             <div class="field"><label>رقم واتساب الدعم</label><input name="supportWhatsapp" value="${esc(state.settings.supportWhatsapp)}" dir="ltr"></div>
             <div class="field"><label>إيميل الدعم</label><input name="supportEmail" value="${esc(state.settings.supportEmail)}" dir="ltr"></div>
             <div class="field full"><label>رقم الهاتف</label><input name="supportPhone" value="${esc(state.settings.supportPhone)}" dir="ltr"></div>
+            <div class="field"><label>طريقة الدفع (اسم)</label><input name="payTitle" value="${esc(state.settings.payment.title)}"></div>
+            <div class="field"><label>رقم/حساب الدفع</label><input name="payValue" value="${esc(state.settings.payment.value)}" dir="ltr"></div>
+            <div class="field full"><label>تعليمات الدفع للعميل</label><input name="payNote" value="${esc(state.settings.payment.note)}"></div>
           </form>
           <div class="btn-row"><button class="btn btn-sm" data-action="save-support">حفظ بيانات التواصل</button></div>
         </div>
