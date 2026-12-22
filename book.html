@@ -1053,7 +1053,7 @@ function openAuth(mode) {
     </div>
     <form id="authForm" class="form-grid" novalidate>
       ${isLogin ? '' : `<div class="field full"><label>الاسم بالكامل</label><input name="name" required></div>`}
-      <div class="field ${isLogin ? 'full' : ''}"><label>رقم الموبايل</label><input name="phone" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" required></div>
+      <div class="field ${isLogin ? 'full' : ''}"><label>${isLogin ? 'الموبايل أو الإيميل' : 'رقم الموبايل'}</label><input name="phone" dir="ltr" placeholder="${isLogin ? '01xxxxxxxxx أو name@mail.com' : '01xxxxxxxxx'}"></div>
       <div class="field ${isLogin ? 'full' : ''}"><label>كلمة المرور</label><input name="password" type="password" dir="ltr" required></div>
       ${isLogin ? '' : `<div class="field"><label>الإيميل (اختياري)</label><input name="email" type="email" dir="ltr"></div>
       <div class="field"><label>الرقم القومي (اختياري)</label><input name="nationalId" inputmode="numeric" maxlength="14" dir="ltr"></div>`}
@@ -1070,20 +1070,26 @@ function openAuth(mode) {
     const d = Object.fromEntries(new FormData(f).entries());
     const err = $('#authError');
     const fail = (m) => { err.textContent = m; err.classList.add('show'); };
-    const phone = String(d.phone || '').replace(/[^\d+]/g, '');
-    if (!/^\+?\d{10,15}$/.test(phone)) return fail('رقم الموبايل غير صحيح.');
+    const ident = String(d.phone || '').trim();
+    const phone = ident.replace(/[^\d+]/g, '');
+    const email = String(d.email || '').trim().toLowerCase();
     if (!d.password || d.password.length < 4) return fail('كلمة المرور 4 حروف على الأقل.');
 
     if (isLogin) {
-      const acc = (state.accounts || []).find((a) => a.phone === phone && a.password === d.password);
-      if (!acc) return fail('الرقم أو كلمة المرور غير صحيحة.');
+      const isMail = ident.includes('@');
+      const acc = (state.accounts || []).find((a) => a.password === d.password && (isMail ? (a.email || '').toLowerCase() === ident.toLowerCase() : a.phone === phone));
+      if (!acc) return fail('البيانات غير صحيحة — راجع الرقم/الإيميل وكلمة المرور.');
       setAccount(acc.id);
       closeBooking();
       if (pendingTrip) { const id = pendingTrip; pendingTrip = null; openBooking(id); }
       return;
     }
-    if ((state.accounts || []).some((a) => a.phone === phone)) return fail('الرقم ده مسجل بالفعل — سجّل دخول.');
-    const acc = { id: uid('acc'), name: String(d.name || '').trim(), phone, email: String(d.email || '').trim(), nationalId: String(d.nationalId || '').trim(), password: d.password, createdAt: todayISO() };
+    if (!phone && !email) return fail('اكتب رقم موبايل أو إيميل.');
+    if (phone && !/^\+?\d{10,15}$/.test(phone)) return fail('رقم الموبايل غير صحيح.');
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('صيغة الإيميل غير صحيحة.');
+    if (phone && (state.accounts || []).some((a) => a.phone === phone)) return fail('الرقم ده مسجل بالفعل — سجّل دخول.');
+    if (email && (state.accounts || []).some((a) => (a.email || '').toLowerCase() === email)) return fail('الإيميل ده مسجل بالفعل — سجّل دخول.');
+    const acc = { id: uid('acc'), name: String(d.name || '').trim(), phone, email: email, nationalId: String(d.nationalId || '').trim(), password: d.password, createdAt: todayISO() };
     state.accounts.push(acc);
     save();
     setAccount(acc.id);
