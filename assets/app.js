@@ -258,7 +258,7 @@ function renderDashboard() {
           <table>
             <thead><tr>
               <th>الحجز</th><th>الوجهة</th><th>تاريخ السفر</th>
-              <th class="num hide-sm">الإجمالي</th><th class="num">المتبقي</th><th class="hide-sm">الحالة</th><th>الدفع</th>
+              <th class="num hide-sm">الإجمالي</th><th class="num">المتبقي</th><th class="hide-sm">الحالة</th><th class="hide-sm">الدفع</th>
             </tr></thead>
             <tbody>
               ${latest.map((b) => {
@@ -270,7 +270,7 @@ function renderDashboard() {
                   <td class="num hide-sm">${money(b.total)}</td>
                   <td class="num ${ps.remaining > 0 ? 'text-red' : 'muted'}">${ps.remaining > 0 ? money(ps.remaining) : '—'}</td>
                   <td class="hide-sm"><span class="badge ${STATUS_CLASS[b.status]}">${STATUS[b.status]}</span></td>
-                  <td><span class="badge ${PAY_CLASS[ps.state]}">${PAY_LABEL[ps.state]}</span></td>
+                  <td class="hide-sm"><span class="badge ${PAY_CLASS[ps.state]}">${PAY_LABEL[ps.state]}</span></td>
                 </tr>`;
               }).join('')}
             </tbody>

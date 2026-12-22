@@ -440,8 +440,11 @@ tfoot td { padding: 12px 14px; font-weight: 700; background: #fafbfd; border-top
   .form-grid { grid-template-columns: 1fr; }
   .client-grid { grid-template-columns: 1fr; padding: 14px; }
   .report-summary { grid-template-columns: 1fr 1fr; padding: 14px; gap: 10px; }
-  table { font-size: 12px; }
-  thead th, tbody td { padding: 9px 10px; }
+  table { font-size: 11.6px; }
+  thead th, tbody td { padding: 8px 7px; }
+  .cell-main { font-size: 12px; }
+  .cell-sub { font-size: 10.5px; }
+  .badge { font-size: 10.5px; padding: 2px 7px; }
   .modal { max-height: 94vh; }
   .modal-foot .btn { flex: 1; }
   .settings-grid { grid-template-columns: 1fr; }
