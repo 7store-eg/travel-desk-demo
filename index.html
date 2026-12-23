@@ -877,11 +877,6 @@ body.pub { background: #f4f6f9; }
       <span>عميل وعايز يحجز؟</span>
       <a class="btn btn-sm" href="book.html">احجز رحلتك من هنا</a>
     </div>
-    <div class="login-hint">
-      <span>حسابات تجريبية:</span>
-      <button type="button" class="chip" data-fill="admin">مدير — admin / admin123</button>
-      <button type="button" class="chip" data-fill="employee">موظف — employee / emp123</button>
-    </div>
   </div>
 </div>
 
@@ -3689,6 +3684,190 @@ function deleteTrip(id) {
     }
   });
 }
+</script>
+<script>
+
+/* ===== إضافة: تغيير كلمة المرور + إدارة المدراء (تظهر جوه الإعدادات) ===== */
+(function () {
+  var CFG = window.SB_CONFIG || {};
+
+  function rpc(fn, body) {
+    var s = window.SB && SB.auth.session ? SB.auth.session() : null;
+    var tok = (s && s.access_token) || CFG.anon;
+    return fetch(CFG.url + '/rest/v1/rpc/' + fn, {
+      method: 'POST',
+      headers: { apikey: CFG.anon, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body || {})
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var d = null;
+        try { d = t ? JSON.parse(t) : null; } catch (e) { d = null; }
+        if (!r.ok) throw new Error((d && (d.message || d.hint)) || ('HTTP ' + r.status));
+        return d;
+      });
+    });
+  }
+
+  async function changePassword(cur, next) {
+    var s = SB.auth.session();
+    if (!s) throw new Error('سجّل الدخول الأول.');
+    var email = s.user && s.user.email;
+    if (!email) throw new Error('الحساب ده داخل بجوجل — كلمة المرور مش مستخدمة عليه.');
+    var r1 = await fetch(CFG.url + '/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      headers: { apikey: CFG.anon, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email, password: cur })
+    });
+    var j1 = null;
+    try { j1 = await r1.json(); } catch (e) { j1 = null; }
+    if (!r1.ok || !j1 || !j1.access_token) throw new Error('كلمة المرور الحالية غلط.');
+    var r2 = await fetch(CFG.url + '/auth/v1/user', {
+      method: 'PUT',
+      headers: { apikey: CFG.anon, Authorization: 'Bearer ' + j1.access_token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: next })
+    });
+    if (!r2.ok) {
+      var t2 = await r2.text();
+      throw new Error('تعذر تغيير كلمة المرور: ' + t2.slice(0, 140));
+    }
+    var j2 = await r2.json();
+    try {
+      localStorage.setItem('td.session.v1', JSON.stringify({
+        access_token: j1.access_token, refresh_token: j1.refresh_token,
+        expires_at: Date.now() + (Number(j1.expires_in) || 3600) * 1000, user: j2
+      }));
+    } catch (e) { /* ignore */ }
+    return true;
+  }
+
+  function card(html) {
+    var wrap = document.createElement('div');
+    wrap.innerHTML = html;
+    return wrap.firstElementChild;
+  }
+
+  async function paint() {
+    var host = document.getElementById('view-settings');
+    if (!host || typeof session === 'undefined' || !session) return;
+    if (typeof can === 'function' && !can('settings')) return;
+    if (host.querySelector('#extraAccountCards')) return;
+
+    var box = document.createElement('div');
+    box.id = 'extraAccountCards';
+    box.className = 'settings-grid';
+    box.style.marginTop = '18px';
+    box.appendChild(card(
+      '<div class="card"><div class="card-head"><div><h2>كلمة المرور</h2><p>غيّر كلمة سر حساب المكتب — لازم تكتب الحالية الأول</p></div></div>' +
+      '<div class="card-body">' +
+      '<div class="form-grid">' +
+      '<div class="field"><label>كلمة المرور الحالية</label><input type="password" id="pwCur" autocomplete="current-password" dir="ltr"></div>' +
+      '<div class="field"><label>كلمة المرور الجديدة</label><input type="password" id="pwNew" autocomplete="new-password" dir="ltr"></div>' +
+      '<div class="field"><label>تأكيد الجديدة</label><input type="password" id="pwNew2" autocomplete="new-password" dir="ltr"></div>' +
+      '</div>' +
+      '<div class="form-error" id="pwMsg"></div>' +
+      '<div class="btn-row"><button class="btn btn-primary" id="pwSave">حفظ كلمة المرور</button></div>' +
+      '</div></div>'
+    ));
+    box.appendChild(card(
+      '<div class="card"><div class="card-head"><div><h2>المدراء</h2><p>اللي تضيفه هنا يدخل لوحة المكتب ويشوف كل الحجوزات</p></div></div>' +
+      '<div class="card-body">' +
+      '<div class="field"><label>رقم موبايل المدير الجديد</label><input id="admPhone" placeholder="01xxxxxxxxx" dir="ltr"></div>' +
+      '<div class="form-error" id="admMsg"></div>' +
+      '<div class="btn-row"><button class="btn btn-primary" id="admAdd">إضافة مدير</button></div>' +
+      '<div id="admList" style="margin-top:14px"></div>' +
+      '</div></div>'
+    ));
+    host.appendChild(box);
+
+    document.getElementById('pwSave').addEventListener('click', async function () {
+      var msg = document.getElementById('pwMsg');
+      msg.classList.remove('show');
+      var cur = document.getElementById('pwCur').value;
+      var n1 = document.getElementById('pwNew').value;
+      var n2 = document.getElementById('pwNew2').value;
+      var say = function (t) { msg.textContent = t; msg.classList.add('show'); };
+      if (!cur) return say('اكتب كلمة المرور الحالية.');
+      if (n1.length < 6) return say('كلمة المرور الجديدة 6 حروف على الأقل.');
+      if (n1 !== n2) return say('التأكيد مش مطابق.');
+      var btn = this;
+      btn.disabled = true;
+      btn.textContent = 'بنحفظ…';
+      try {
+        await changePassword(cur, n1);
+        document.getElementById('pwCur').value = '';
+        document.getElementById('pwNew').value = '';
+        document.getElementById('pwNew2').value = '';
+        if (typeof toast === 'function') toast('تم تغيير كلمة المرور');
+      } catch (e) {
+        say(e.message || 'تعذر تغيير كلمة المرور');
+      }
+      btn.disabled = false;
+      btn.textContent = 'حفظ كلمة المرور';
+    });
+
+    async function drawAdmins() {
+      var list = document.getElementById('admList');
+      if (!list) return;
+      list.innerHTML = '<p class="muted">بنحمّل…</p>';
+      try {
+        var rows = await rpc('admin_list', {});
+        if (!rows || !rows.length) { list.innerHTML = '<p class="muted">مفيش مدراء غيرك.</p>'; return; }
+        var me = (SB.auth.session() && SB.auth.session().user && SB.auth.session().user.id) || '';
+        list.innerHTML = rows.map(function (r) {
+          var isMe = r.id === me;
+          return '<div class="set-row"><span class="set-label">' + (r.full_name || r.email || 'مدير') +
+            (isMe ? ' (إنت)' : '') + '</span><span class="set-value" dir="ltr">' + (r.phone || r.email || '') + '</span>' +
+            (isMe ? '' : '<button class="btn btn-sm" data-remove-admin="' + r.id + '">إزالة</button>') + '</div>';
+        }).join('');
+        Array.prototype.forEach.call(list.querySelectorAll('[data-remove-admin]'), function (b) {
+          b.addEventListener('click', async function () {
+            var msg = document.getElementById('admMsg');
+            msg.classList.remove('show');
+            try {
+              var out = await rpc('admin_remove', { p_id: b.getAttribute('data-remove-admin') });
+              if (!out || !out.ok) throw new Error((out && out.error) || 'تعذر الحذف');
+              if (typeof toast === 'function') toast('اتشال من المدراء');
+              drawAdmins();
+            } catch (e) {
+              msg.textContent = e.message || 'تعذر الحذف';
+              msg.classList.add('show');
+            }
+          });
+        });
+      } catch (e) {
+        list.innerHTML = '<p class="muted">تعذر تحميل القائمة: ' + (e.message || '') + '</p>';
+      }
+    }
+
+    document.getElementById('admAdd').addEventListener('click', async function () {
+      var msg = document.getElementById('admMsg');
+      msg.classList.remove('show');
+      var phone = document.getElementById('admPhone').value;
+      var btn = this;
+      btn.disabled = true;
+      try {
+        var out = await rpc('admin_add_by_phone', { p_phone: phone });
+        if (!out || !out.ok) throw new Error((out && out.error) || 'تعذر الإضافة');
+        document.getElementById('admPhone').value = '';
+        if (typeof toast === 'function') toast('اتضاف مدير');
+        drawAdmins();
+      } catch (e) {
+        msg.textContent = e.message || 'تعذر الإضافة';
+        msg.classList.add('show');
+      }
+      btn.disabled = false;
+    });
+
+    drawAdmins();
+  }
+
+  var orig = window.renderSettings;
+  window.renderSettings = function () {
+    if (orig) orig.apply(this, arguments);
+    setTimeout(paint, 0);
+  };
+})();
+
 </script>
 </body>
 </html>
