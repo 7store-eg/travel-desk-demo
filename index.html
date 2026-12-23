@@ -927,7 +927,7 @@ body.pub { background: #f4f6f9; }
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3"/><path d="M10 8l-4 4 4 4M6 12h9"/></svg>
         </button>
       </div>
-      <p class="demo-note">بيانات تجريبية محفوظة على هذا الجهاز فقط.</p>
+      <p class="demo-note">متصل بالسيرفر — كل حجز من أي موبايل يبان هنا</p>
     </div>
   </aside>
 
@@ -1210,6 +1210,17 @@ window.SB_CONFIG = {
       });
       const raw = d && (d.signedURL || d.signedUrl);
       return raw ? BASE + '/storage/v1' + raw : '';
+    },
+    /* بايتات الملف بمصادقة المستخدم — بترجع blob URL للعرض مباشرة */
+    async objectUrl(bucket, path) {
+      const s = await ensureSession();
+      if (!s) throw new Error('لازم تسجل دخول الأول.');
+      const r = await fetch(BASE + '/storage/v1/object/authenticated/' + bucket + '/' + encodeURI(path), {
+        headers: { apikey: KEY, Authorization: 'Bearer ' + s.access_token }
+      });
+      if (!r.ok) throw new Error('مش قادر أفتح الملف (' + r.status + ')');
+      const blob = await r.blob();
+      return URL.createObjectURL(blob);
     },
     publicUrl(bucket, path) {
       return BASE + '/storage/v1/object/public/' + bucket + '/' + encodeURI(path);
@@ -1967,7 +1978,7 @@ function openBookingPayment(id) {
      <button class="btn" data-action="close-modal">إغلاق</button>`);
 
   if (!proof && proofPath && window.SB && SB.configured()) {
-    SB.storage.signedUrl('proofs', proofPath, 3600).then((url) => {
+    (SB.storage.objectUrl ? SB.storage.objectUrl('proofs', proofPath) : SB.storage.signedUrl('proofs', proofPath, 3600)).then((url) => {
       const wrap = $('#proofWrap');
       if (!wrap) return;
       wrap.innerHTML = url

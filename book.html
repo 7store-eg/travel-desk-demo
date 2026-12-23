@@ -1152,6 +1152,17 @@ window.SB_CONFIG = {
       const raw = d && (d.signedURL || d.signedUrl);
       return raw ? BASE + '/storage/v1' + raw : '';
     },
+    /* بايتات الملف بمصادقة المستخدم — بترجع blob URL للعرض مباشرة */
+    async objectUrl(bucket, path) {
+      const s = await ensureSession();
+      if (!s) throw new Error('لازم تسجل دخول الأول.');
+      const r = await fetch(BASE + '/storage/v1/object/authenticated/' + bucket + '/' + encodeURI(path), {
+        headers: { apikey: KEY, Authorization: 'Bearer ' + s.access_token }
+      });
+      if (!r.ok) throw new Error('مش قادر أفتح الملف (' + r.status + ')');
+      const blob = await r.blob();
+      return URL.createObjectURL(blob);
+    },
     publicUrl(bucket, path) {
       return BASE + '/storage/v1/object/public/' + bucket + '/' + encodeURI(path);
     }
