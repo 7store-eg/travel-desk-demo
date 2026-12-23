@@ -3016,8 +3016,9 @@ async function initApp() {
       try {
         const prof = await SB.db.select('profiles', 'select=*&id=eq.' + me.user.id);
         const p = prof && prof[0];
-        if (p && p.role === 'admin') {
-          session = { username: p.email || OFFICE_EMAIL, name: p.full_name || OFFICE_EMAIL, role: 'manager', label: 'مدير' };
+        if (p && (p.role === 'admin' || p.role === 'demo')) {
+          const isDemo = p.role === 'demo';
+          session = { username: p.email || OFFICE_EMAIL, name: isDemo ? 'حساب تجريبي' : (p.full_name || OFFICE_EMAIL), role: isDemo ? 'viewer' : 'manager', label: isDemo ? 'عرض فقط' : 'مدير' };
           try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (e) { /* ignore */ }
         } else {
           session = null;
@@ -3069,6 +3070,7 @@ function isManager() { return !!session && session.role === 'manager'; }
 function can(perm) {
   if (!session) return false;
   if (session.role === 'manager') return true;
+  if (session.role === 'viewer') return perm === 'reports';
   return EMPLOYEE_PERMS.includes(perm);
 }
 
@@ -3867,6 +3869,34 @@ function deleteTrip(id) {
     if (orig) orig.apply(this, arguments);
     setTimeout(paint, 0);
   };
+})();
+
+/* ===== وضع العرض التجريبي (قراءة فقط) ===== */
+(function () {
+  var st = document.createElement('style');
+  st.textContent = 'body[data-role="viewer"] [data-action="add-payment"],body[data-role="viewer"] [data-action="cancel-booking"],body[data-role="viewer"] [data-action="delete-payment"],body[data-role="viewer"] [data-action="edit-booking"],body[data-role="viewer"] [data-action="edit-client"],body[data-role="viewer"] [data-action="new-booking"],body[data-role="viewer"] [data-action="new-booking-for"],body[data-role="viewer"] [data-action="new-client"],body[data-role="viewer"] [data-action="import-backup"],body[data-role="viewer"] [data-action="reset-demo"],body[data-role="viewer"] [data-action="save-support"],body[data-role="viewer"] [data-action="trip-add"],body[data-role="viewer"] [data-action="trip-delete"],body[data-role="viewer"] [data-action="trip-edit"],body[data-role="viewer"] #quickAddBooking,body[data-role="viewer"] #markPaid,body[data-role="viewer"] #msgSave,body[data-role="viewer"] #ofSave,body[data-role="viewer"] #tripSave{display:none!important}';
+  document.head.appendChild(st);
+
+  function paintViewerMode() {
+    var isViewer = (typeof session !== 'undefined') && session && session.role === 'viewer';
+    document.body.dataset.role = (typeof session !== 'undefined' && session) ? session.role : 'none';
+    var bar = document.getElementById('viewerBar');
+    if (isViewer) {
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'viewerBar';
+        bar.textContent = 'وضع العرض التجريبي — للقراءة فقط: مفيش تعديل ولا حذف ولا تأكيد دفع';
+        bar.style.cssText = 'position:sticky;top:0;z-index:9998;background:#0b3d62;color:#fff;font-weight:700;font-size:13px;padding:8px 12px;text-align:center';
+        document.body.insertBefore(bar, document.body.firstChild);
+      }
+    } else if (bar) { bar.remove(); }
+  }
+  var origApply = window.applyAuth;
+  window.applyAuth = function () {
+    if (origApply) origApply.apply(this, arguments);
+    paintViewerMode();
+  };
+  setTimeout(paintViewerMode, 300);
 })();
 
 </script>
