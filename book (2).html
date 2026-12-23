@@ -1,0 +1,1825 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>احجز رحلتك — مكتب الرحلات</title>
+<meta name="description" content="الرحلات المتاحة للحجز — مكتب الرحلات">
+<meta name="theme-color" content="#103c5e">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/logo.svg" as="image">
+<style>/* خط Cairo محلي — مفيش أي طلب لسيرفر خارجي */
+@font-face {
+  font-family: 'Cairo';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('assets/fonts/cairo-arabic.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+  font-family: 'Cairo';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('assets/fonts/cairo-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+</style>
+<style>:root {
+  --ink: #14213a;
+  --ink-2: #23395c;
+  --muted: #6b7a90;
+  --bg: #f3f5f9;
+  --card: #ffffff;
+  --line: #e2e7ef;
+  --brand: #103c5e;
+  --brand-2: #17547f;
+  --gold: #b8893a;
+  --green: #1f7a5c;
+  --green-bg: #e6f4ee;
+  --amber: #9a6417;
+  --amber-bg: #fbf0dd;
+  --red: #a13b3b;
+  --red-bg: #fbe9e9;
+  --blue-bg: #e8f0f8;
+  --radius: 14px;
+  --shadow: 0 1px 2px rgba(20, 33, 58, .04), 0 6px 18px rgba(20, 33, 58, .05);
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  font-family: "Cairo", "Segoe UI", Tahoma, sans-serif;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, p { margin: 0; }
+
+button { font-family: inherit; cursor: pointer; }
+
+input, select, textarea { font-family: inherit; font-size: 14px; color: var(--ink); }
+
+svg { width: 18px; height: 18px; flex: none; }
+
+/* ---------- layout ---------- */
+.app { display: flex; min-height: 100vh; }
+
+.sidebar {
+  width: 248px;
+  flex: none;
+  background: linear-gradient(180deg, #103c5e 0%, #0c2c46 100%);
+  color: #eaf1f7;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 16px 18px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+.brand { display: flex; align-items: center; gap: 11px; padding: 0 6px 20px; }
+
+.brand-mark {
+  width: 40px; height: 40px;
+  border-radius: 11px;
+  background: rgba(212, 162, 74, .16);
+  border: 1px solid rgba(212, 162, 74, .45);
+  color: #e8bd72;
+  display: grid; place-items: center;
+}
+.brand-mark svg { width: 22px; height: 22px; }
+
+.brand-text { display: flex; flex-direction: column; line-height: 1.35; }
+.brand-text strong { font-size: 15.5px; font-weight: 700; letter-spacing: .2px; }
+.brand-text span { font-size: 11.5px; color: #9fb6cb; }
+
+.nav { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #c8d7e4;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: right;
+  transition: background .15s, color .15s;
+}
+.nav-item:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+.nav-item.active { background: rgba(255, 255, 255, .13); color: #fff; box-shadow: inset 2.5px 0 0 #d4a24a; }
+.nav-item svg { opacity: .85; }
+
+.sidebar-foot { margin-top: auto; padding: 14px 8px 0; border-top: 1px solid rgba(255, 255, 255, .1); }
+.demo-note { font-size: 11px; color: #93a9bd; line-height: 1.6; margin-bottom: 6px; }
+.link-btn {
+  background: none; border: 0; padding: 0;
+  color: #d7b276; font-size: 11.5px; font-weight: 600;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.link-btn:hover { color: #f0cf9a; }
+
+.main { flex: 1; min-width: 0; padding: 22px 26px 40px; }
+
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; margin-bottom: 20px; flex-wrap: wrap;
+}
+.topbar h1 { font-size: 21px; font-weight: 700; }
+.topbar-text p { color: var(--muted); font-size: 12.5px; margin-top: 3px; }
+.topbar-actions { display: flex; align-items: center; gap: 10px; }
+
+.today-chip {
+  font-size: 12px; color: var(--muted);
+  background: #fff; border: 1px solid var(--line);
+  padding: 7px 12px; border-radius: 9px;
+}
+
+/* ---------- buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 9px 15px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background .15s, border-color .15s, transform .05s;
+}
+.btn:hover { background: #f7f9fc; }
+.btn:active { transform: translateY(1px); }
+.btn svg { width: 16px; height: 16px; }
+
+.btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+.btn-primary:hover { background: var(--brand-2); border-color: var(--brand-2); }
+
+.btn-ghost { background: transparent; }
+.btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 8px; }
+.btn-danger { color: var(--red); border-color: #f0cfcf; background: #fff; }
+.btn-danger:hover { background: var(--red-bg); }
+
+.icon-btn {
+  width: 30px; height: 30px; padding: 0;
+  display: inline-grid; place-items: center;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: #fff; color: var(--muted);
+}
+.icon-btn:hover { color: var(--ink); background: #f7f9fc; }
+.icon-btn svg { width: 15px; height: 15px; }
+
+/* ---------- views ---------- */
+.card, .view, .dash-grid > *, .settings-grid > *, .kpi { min-width: 0; }
+.table-wrap { max-width: 100%; }
+.view { display: none; }
+.view.active { display: block; animation: fade .18s ease-out; }
+@keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.card-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 15px 18px; border-bottom: 1px solid var(--line);
+}
+.card-head h2 { font-size: 15px; font-weight: 700; }
+.card-head p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.card-body { padding: 16px 18px; }
+
+/* ---------- KPI ---------- */
+.kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+.kpi-grid-2 { grid-template-columns: repeat(2, 1fr); }
+
+.kpi {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 15px 16px;
+  box-shadow: var(--shadow);
+}
+.kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.kpi-label { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.kpi-icon {
+  width: 32px; height: 32px; border-radius: 9px;
+  display: grid; place-items: center;
+  background: var(--blue-bg); color: var(--brand);
+}
+.kpi-icon svg { width: 16px; height: 16px; }
+.kpi-value { font-size: 24px; font-weight: 800; margin-top: 8px; letter-spacing: -.4px; }
+.kpi-value small { font-size: 12.5px; font-weight: 600; color: var(--muted); margin-inline-start: 4px; }
+.kpi-foot { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+
+.dash-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px; align-items: start; }
+
+/* ---------- table ---------- */
+.table-wrap { overflow-x: auto; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead th {
+  text-align: right;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+  background: #fafbfd;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+tbody td { padding: 11px 14px; border-bottom: 1px solid #eef1f6; vertical-align: middle; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: #fafbfd; }
+td.num, th.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.nowrap, th.nowrap { white-space: nowrap; }
+.cell-main { font-weight: 600; white-space: nowrap; }
+.cell-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; white-space: nowrap; }
+.muted { color: var(--muted); }
+.strong { font-weight: 700; }
+.text-red { color: var(--red); }
+.text-green { color: var(--green); }
+
+.row-actions { display: flex; gap: 6px; justify-content: flex-end; }
+
+/* ---------- badges ---------- */
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 9px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 700; white-space: nowrap;
+}
+.badge::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .85; }
+.badge-green { background: var(--green-bg); color: var(--green); }
+.badge-amber { background: var(--amber-bg); color: var(--amber); }
+.badge-red { background: var(--red-bg); color: var(--red); }
+.badge-blue { background: var(--blue-bg); color: var(--brand); }
+.badge-gray { background: #eef1f5; color: #5b6a7d; }
+
+.type-tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--ink-2); font-weight: 600;
+}
+.type-dot { width: 7px; height: 7px; border-radius: 2px; }
+.type-tour { background: #b8893a; }
+.type-hotel { background: #2f7a8c; }
+.type-flight { background: #4b62a8; }
+
+/* ---------- filters ---------- */
+.filter-more { display: contents; }
+.filter-toggle { display: none; }
+
+.filters {
+  display: flex; flex-wrap: wrap; gap: 10px;
+  padding: 14px 18px; border-bottom: 1px solid var(--line);
+  background: #fcfdff;
+}
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.field input, .field select, .field textarea {
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  min-width: 130px;
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.field input:focus, .field select:focus, .field textarea:focus {
+  border-color: #9db9d2;
+  box-shadow: 0 0 0 3px rgba(23, 84, 127, .1);
+}
+.field.grow { flex: 1; min-width: 180px; }
+.field.grow input { width: 100%; }
+.field textarea { resize: vertical; min-height: 70px; }
+.search-field { position: relative; }
+.search-field input { padding-inline-start: 34px; }
+.search-field svg {
+  position: absolute; inset-inline-start: 10px; top: 50%; transform: translateY(-50%);
+  width: 15px; height: 15px; color: var(--muted);
+}
+
+/* ---------- dashboard extras ---------- */
+.bar-list { display: flex; flex-direction: column; gap: 13px; }
+.bar-row .bar-top { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 6px; }
+.bar-row .bar-top span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar-track { height: 7px; border-radius: 99px; background: #eef1f6; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #17547f, #2f7a8c); }
+
+.dest-list { display: flex; flex-direction: column; }
+.dest-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; padding: 10px 0; border-bottom: 1px solid #eef1f6; font-size: 13px;
+}
+.dest-row:last-child { border-bottom: 0; }
+.dest-row .count { color: var(--muted); font-size: 12px; }
+
+.empty {
+  padding: 34px 20px; text-align: center; color: var(--muted); font-size: 13px;
+}
+.empty strong { display: block; color: var(--ink); font-size: 14px; margin-bottom: 4px; }
+
+/* ---------- clients ---------- */
+.client-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; padding: 16px 18px; }
+
+.client-card {
+  border: 1px solid var(--line); border-radius: 12px; padding: 14px 15px; background: #fff;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.client-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.client-name { font-weight: 700; font-size: 14px; }
+.client-meta { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.7; }
+.avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--blue-bg); color: var(--brand);
+  font-weight: 700; font-size: 13px; flex: none;
+}
+.client-stats { display: flex; gap: 14px; border-top: 1px solid #eef1f6; padding-top: 10px; }
+.client-stat { flex: 1; }
+.client-stat span { display: block; font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+.client-stat strong { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---------- reports ---------- */
+.report-tabs { display: flex; gap: 6px; background: #eef1f6; padding: 4px; border-radius: 10px; }
+.report-tab {
+  border: 0; background: transparent; padding: 7px 16px; border-radius: 8px;
+  font-size: 12.5px; font-weight: 700; color: var(--muted);
+}
+.report-tab.active { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(20, 33, 58, .08); }
+
+.report-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+.sum-item { background: #fafbfd; border: 1px solid var(--line); border-radius: 10px; padding: 11px 13px; }
+.sum-item span { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
+.sum-item strong { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+.print-head { display: none; }
+.print-head h2 { font-size: 17px; }
+.print-head p { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+.report-foot { padding: 12px 18px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+
+tfoot td { padding: 12px 14px; font-weight: 700; background: #fafbfd; border-top: 1px solid var(--line); }
+
+/* ---------- modal ---------- */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 60;
+  background: rgba(16, 30, 48, .45);
+  display: grid; place-items: center;
+  padding: 18px;
+  backdrop-filter: blur(2px);
+}
+.modal {
+  width: min(640px, 100%);
+  max-height: 92vh;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(10, 25, 40, .3);
+  display: flex; flex-direction: column;
+  animation: pop .16s ease-out;
+}
+@keyframes pop { from { opacity: 0; transform: scale(.98) translateY(6px); } to { opacity: 1; transform: none; } }
+.modal-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.modal-head h2 { font-size: 16px; font-weight: 700; }
+.modal-body { padding: 18px 20px; overflow-y: auto; }
+.modal-foot { padding: 14px 20px; border-top: 1px solid var(--line); display: flex; gap: 10px; justify-content: flex-start; }
+
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+.form-grid .full { grid-column: 1 / -1; }
+.form-note { font-size: 11.5px; color: var(--muted); margin-top: 10px; }
+.form-error { font-size: 12px; color: var(--red); margin-top: 10px; display: none; }
+.form-error.show { display: block; }
+.summary-box {
+  grid-column: 1 / -1;
+  background: #f7f9fc; border: 1px dashed #d4dde9; border-radius: 10px;
+  padding: 11px 13px; font-size: 12.5px; display: flex; gap: 18px; flex-wrap: wrap;
+}
+.summary-box b { font-variant-numeric: tabular-nums; }
+
+/* ---------- toast ---------- */
+.toast {
+  position: fixed; inset-inline: 0; bottom: 26px; margin: auto;
+  width: fit-content; max-width: calc(100% - 32px);
+  background: #14213a; color: #fff;
+  padding: 10px 18px; border-radius: 10px;
+  font-size: 13px; font-weight: 600;
+  opacity: 0; transform: translateY(10px); pointer-events: none;
+  transition: opacity .2s, transform .2s;
+  z-index: 80;
+}
+.toast.show { opacity: 1; transform: none; }
+
+/* ---------- tabbar (mobile) ---------- */
+.tabbar { display: none; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1100px) {
+  .kpi-grid, .kpi-grid-2 { grid-template-columns: repeat(2, 1fr); }
+  .dash-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 860px) {
+  .sidebar { display: none; }
+  .main { padding: 16px 14px 92px; }
+  .tabbar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    position: fixed; bottom: 0; inset-inline: 0;
+    background: #fff; border-top: 1px solid var(--line);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    z-index: 40;
+  }
+  .tab-item {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    border: 0; background: transparent; color: #8a97a8;
+    font-size: 10px; font-weight: 700; padding: 6px 2px; border-radius: 9px;
+  }
+  .tab-item svg { width: 19px; height: 19px; }
+  .tab-item.active { color: var(--brand); background: var(--blue-bg); }
+
+  .topbar { margin-bottom: 14px; }
+  .topbar h1 { font-size: 18px; }
+  .topbar-text p { font-size: 11.5px; }
+  .today-chip { display: none; }
+  .btn-primary { padding: 9px 12px; }
+
+  .kpi { padding: 13px; }
+  .kpi-value { font-size: 19px; }
+  .kpi-label { font-size: 11.5px; }
+  .card-head { padding: 13px 14px; flex-wrap: wrap; }
+  .card-head .btn { white-space: nowrap; }
+  .filter-toggle { display: inline-flex; align-self: flex-end; }
+  .filter-more { display: none; }
+  .filter-more.open { display: contents; }
+  .hide-sm { display: none !important; }
+  .filters { padding: 12px 14px; gap: 8px; }
+  .field, .field input, .field select { min-width: 0; }
+  .field { flex: 1 1 45%; }
+  .field.grow { flex: 1 1 100%; }
+  .form-grid { grid-template-columns: 1fr; }
+  .client-grid { grid-template-columns: 1fr; padding: 14px; }
+  .report-summary { grid-template-columns: 1fr 1fr; padding: 14px; gap: 10px; }
+  table { font-size: 11.6px; }
+  thead th, tbody td { padding: 8px 7px; }
+  .cell-main { font-size: 12px; }
+  .cell-sub { font-size: 10.5px; }
+  .badge { font-size: 10.5px; padding: 2px 7px; }
+  .modal { max-height: 94vh; }
+  .modal-foot .btn { flex: 1; }
+  .settings-grid { grid-template-columns: 1fr; }
+  .set-form { grid-template-columns: 1fr; }
+  .login-card { padding: 22px 18px 18px; }
+}
+
+
+/* ---------- auth ---------- */
+[hidden] { display: none !important; }
+
+.login-screen {
+  position: fixed; inset: 0; z-index: 100;
+  display: grid; place-items: center; padding: 20px;
+  background: radial-gradient(1200px 600px at 80% -10%, #1b5479 0%, #0e3250 45%, #092436 100%);
+}
+body[data-auth="in"] .login-screen { display: none; }
+body[data-auth="out"] .app { display: none; }
+
+.login-card {
+  width: min(400px, 100%);
+  background: #fff;
+  border-radius: 18px;
+  padding: 26px 24px 22px;
+  box-shadow: 0 24px 60px rgba(4, 18, 30, .45);
+}
+.login-brand { display: flex; align-items: center; gap: 11px; margin-bottom: 20px; }
+.login-brand .brand-mark { background: #eef4fa; border-color: #dbe6f1; color: var(--brand); }
+.login-brand strong { display: block; font-size: 15px; }
+.login-brand span { font-size: 11.5px; color: var(--muted); }
+.login-card h2 { font-size: 19px; font-weight: 800; }
+.login-sub { font-size: 12.5px; color: var(--muted); margin: 5px 0 18px; line-height: 1.7; }
+.login-form { display: flex; flex-direction: column; gap: 12px; }
+.login-form .field input { width: 100%; padding: 10px 12px; }
+.login-btn { width: 100%; padding: 11px; margin-top: 2px; font-size: 14px; }
+.login-hint { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 7px; }
+.login-hint > span { font-size: 11px; color: var(--muted); font-weight: 700; }
+.chip {
+  border: 1px solid var(--line); background: #f7f9fc; border-radius: 8px;
+  padding: 7px 10px; font-size: 11.5px; color: var(--ink-2); font-weight: 600; text-align: right;
+}
+.chip:hover { background: #eef3f9; border-color: #d5e0ec; }
+
+.user-chip { display: flex; align-items: center; gap: 9px; padding: 8px; border-radius: 10px; background: rgba(255, 255, 255, .07); margin-bottom: 10px; }
+.user-avatar { width: 32px; height: 32px; border-radius: 50%; background: rgba(212, 162, 74, .22); color: #e8bd72; display: grid; place-items: center; font-weight: 700; font-size: 12px; flex: none; }
+.user-meta { display: flex; flex-direction: column; line-height: 1.35; flex: 1; min-width: 0; }
+.user-meta strong { font-size: 12.5px; color: #fff; font-weight: 600; }
+.user-meta span { font-size: 10.5px; color: #9fb6cb; }
+.logout-btn { border: 0; background: transparent; color: #9fb6cb; padding: 5px; border-radius: 6px; display: grid; place-items: center; }
+.logout-btn:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+.logout-btn svg { width: 16px; height: 16px; }
+
+
+input[type="number"], input[type="tel"], input[type="email"], input[dir="ltr"] { text-align: right; }
+
+/* ---------- login: link to public booking ---------- */
+.login-public {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 16px; padding: 10px 12px;
+  background: #f7f9fc; border: 1px solid var(--line); border-radius: 10px;
+  font-size: 12px; color: var(--muted);
+}
+.login-public .btn { text-decoration: none; color: var(--brand); border-color: #cfdbe7; font-weight: 700; }
+.login-public .btn:hover { background: #eef3f9; }
+
+/* ---------- settings ---------- */
+.settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 0; border-bottom: 1px solid #eef1f6; font-size: 13px; }
+.set-row:last-child { border-bottom: 0; }
+.set-row .set-label { color: var(--muted); font-size: 12.5px; }
+.set-row .set-value { font-weight: 600; }
+.note-box { background: #f7f9fc; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 12.5px; color: var(--ink-2); line-height: 1.85; }
+.note-box strong { color: var(--ink); }
+.btn-row { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 14px; }
+.set-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; }
+.set-form .full { grid-column: 1 / -1; }
+
+/* ---------- support ---------- */
+.support-wrap { max-width: 720px; }
+.support-head { display: flex; gap: 14px; align-items: flex-start; padding: 20px 20px 6px; }
+.support-icon { width: 44px; height: 44px; border-radius: 12px; background: var(--blue-bg); color: var(--brand); display: grid; place-items: center; flex: none; }
+.support-icon svg { width: 22px; height: 22px; }
+.support-head h2 { font-size: 16px; font-weight: 800; }
+.support-head p { font-size: 12.5px; color: var(--muted); margin-top: 4px; line-height: 1.8; }
+.support-list { display: flex; flex-direction: column; gap: 10px; padding: 16px 20px 20px; }
+.support-action {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 15px; border: 1px solid var(--line); border-radius: 12px;
+  text-decoration: none; color: var(--ink); background: #fff;
+  transition: border-color .15s, background .15s;
+}
+.support-action:hover { border-color: #c9d8e6; background: #fafcff; }
+.support-action .sa-icon { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; flex: none; }
+.support-action .sa-icon svg { width: 19px; height: 19px; }
+.sa-wa { background: #e7f6ee; color: #1f7a5c; }
+.sa-mail { background: #eef1f8; color: #3f548f; }
+.sa-phone { background: #fbf3e4; color: #8a6320; }
+.support-action .sa-text { display: flex; flex-direction: column; line-height: 1.5; flex: 1; }
+.support-action .sa-text strong { font-size: 13.5px; }
+.support-action .sa-text span { font-size: 12px; color: var(--muted); direction: ltr; text-align: right; }
+.support-action .sa-go { color: var(--muted); font-size: 12px; font-weight: 700; }
+.support-foot { padding: 14px 20px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); line-height: 1.8; }
+
+/* ---------- mobile more-menu ---------- */
+.more-list { display: flex; flex-direction: column; gap: 8px; }
+.more-item {
+  display: flex; align-items: center; gap: 11px; width: 100%;
+  padding: 13px 14px; border: 1px solid var(--line); border-radius: 11px;
+  background: #fff; font-size: 13.5px; font-weight: 600; color: var(--ink); text-align: right;
+}
+.more-item:hover { background: #f7f9fc; }
+.more-item svg { width: 18px; height: 18px; color: var(--brand); }
+
+
+/* ---------- brand logo & loading skeletons ---------- */
+.brand-logo { width: 40px; height: 40px; border-radius: 11px; flex: none; display: block; }
+
+.skeleton-card {
+  background: #fff; border: 1px solid var(--line); border-radius: 16px;
+  padding: 18px 16px; display: flex; flex-direction: column; gap: 12px; min-height: 232px;
+}
+.sk-line {
+  height: 12px; border-radius: 6px;
+  background: linear-gradient(90deg, #eef1f6 25%, #f7f9fc 37%, #eef1f6 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.5s ease infinite;
+}
+.sk-line.w40 { width: 40%; }
+.sk-line.w50 { width: 50%; }
+.sk-line.w60 { width: 60%; }
+.sk-line.w70 { width: 70%; }
+@keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+
+/* ---------- public booking page ---------- */
+body.pub { background: #f4f6f9; }
+
+.pub-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 14px 22px;
+  background: linear-gradient(180deg, #103c5e, #0d3350);
+  color: #fff;
+}
+.pub-brand { display: flex; align-items: center; gap: 11px; }
+.pub-brand .brand-mark { background: rgba(212, 162, 74, .16); border-color: rgba(212, 162, 74, .45); color: #e8bd72; }
+.pub-brand strong { display: block; font-size: 15px; }
+.pub-brand span { font-size: 11.5px; color: #a8bed1; }
+.pub-login { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .22); color: #fff; }
+.pub-login:hover { background: rgba(255, 255, 255, .18); }
+
+.pub-main { max-width: 1120px; margin: 0 auto; padding: 22px 20px 60px; }
+
+.pub-hero {
+  background: linear-gradient(135deg, #123f63 0%, #0c2b44 100%);
+  color: #fff;
+  border-radius: 18px;
+  padding: 26px 24px;
+  box-shadow: 0 10px 30px rgba(16, 60, 94, .18);
+}
+.pub-hero h1 { font-size: 24px; font-weight: 800; letter-spacing: -.3px; }
+.pub-hero p { font-size: 13.5px; color: #c3d5e3; margin-top: 8px; line-height: 1.9; max-width: 640px; }
+.pub-hero-facts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.pub-hero-facts span {
+  font-size: 11.5px; font-weight: 600; color: #e6eef5;
+  background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .16);
+  padding: 6px 12px; border-radius: 999px;
+}
+.pub-hero-facts b { color: #e8bd72; }
+
+.pub-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 26px 2px 14px; flex-wrap: wrap; }
+.pub-section-head h2 { font-size: 17px; font-weight: 800; }
+.pub-section-head p { font-size: 12.5px; color: var(--muted); }
+
+.trips-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+
+.trip-card {
+  background: #fff; border: 1px solid var(--line); border-radius: 16px;
+  padding: 16px 16px 14px; display: flex; flex-direction: column; gap: 10px;
+  box-shadow: var(--shadow);
+  transition: border-color .15s, transform .12s;
+}
+.trip-card:hover { border-color: #cfdbe7; }
+.trip-card { padding: 0; overflow: hidden; }
+.trip-img { display: block; width: 100%; height: 168px; object-fit: cover; background: #dfe7ef; }
+.trip-body { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; flex: 1; }
+.trip-card.sold-out { opacity: .62; }
+.trip-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.trip-title { font-size: 17px; font-weight: 800; letter-spacing: -.2px; }
+.trip-summary { font-size: 12.5px; color: var(--muted); line-height: 1.8; min-height: 22px; }
+.trip-meta { list-style: none; margin: 0; padding: 10px 0 0; border-top: 1px dashed #e6ebf2; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.trip-meta li { display: flex; flex-direction: column; gap: 3px; }
+.trip-meta span { font-size: 10.5px; color: var(--muted); }
+.trip-meta strong { font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.trip-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 10px; border-top: 1px solid #eef1f6; }
+.trip-price { display: flex; flex-direction: column; line-height: 1.3; }
+.trip-price strong { font-size: 16px; font-weight: 800; color: var(--brand); font-variant-numeric: tabular-nums; }
+.trip-price span { font-size: 10.5px; color: var(--muted); }
+.trip-foot .btn { padding: 9px 16px; }
+
+.pub-foot { text-align: center; color: var(--muted); font-size: 11.5px; margin-top: 34px; }
+
+/* customer account & passport */
+.pub-actions { display: flex; gap: 8px; align-items: center; }
+.pub-actions .btn { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.22); color: #fff; }
+.pub-actions .btn:hover { background: rgba(255,255,255,.18); }
+
+.branch-choice { display: flex; gap: 10px; flex-wrap: wrap; }
+.radio-pill {
+  display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600;
+  border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; background: #fff; cursor: pointer;
+}
+.radio-pill:has(input:checked) { border-color: #9db9d2; background: #f2f7fc; color: var(--brand); }
+.passport-preview { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+.passport-preview img { width: 96px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+
+.auth-switch { display: flex; gap: 6px; background: #eef1f6; padding: 4px; border-radius: 10px; margin-bottom: 14px; }
+.auth-switch button { flex: 1; border: 0; background: transparent; padding: 8px; border-radius: 8px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.auth-switch button.active { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(20,33,58,.08); }
+
+.acc-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.acc-head strong { display: block; font-size: 15px; }
+.acc-head span { font-size: 12px; color: var(--muted); }
+.acc-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 0; }
+.acc-rows div { display: flex; flex-direction: column; gap: 3px; }
+.acc-rows span { font-size: 11px; color: var(--muted); }
+.acc-rows b { font-size: 13px; }
+.acc-title { font-size: 13.5px; font-weight: 800; margin: 6px 0 8px; }
+.acc-booking { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; }
+.acc-booking strong { display: block; font-size: 13px; }
+.acc-booking span { font-size: 11.5px; color: var(--muted); }
+.pay-box { background: #fffaf0; border: 1px solid #f2e3c6; border-radius: 10px; padding: 12px 14px; margin-top: 12px; font-size: 12.5px; }
+.pay-box strong { display: block; font-size: 13px; margin-bottom: 4px; }
+.pay-box p { margin: 0 0 4px; }
+.pay-box span { color: var(--muted); font-size: 11.5px; line-height: 1.7; }
+
+/* booking sheet */
+.book-trip {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: #f6f9fc; border: 1px solid var(--line); border-radius: 12px;
+  padding: 12px 14px; margin-bottom: 16px;
+}
+.book-trip strong { display: block; font-size: 14px; }
+.book-trip span { font-size: 11.5px; color: var(--muted); }
+.book-trip-price { text-align: center; }
+.book-trip-price strong { font-size: 15px; color: var(--brand); }
+.book-total {
+  grid-column: 1 / -1;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  background: var(--blue-bg); border-radius: 10px; padding: 10px 13px;
+  font-size: 12.5px;
+}
+.book-total strong { font-size: 15px; color: var(--brand); font-variant-numeric: tabular-nums; }
+.book-note { font-size: 11.5px; color: var(--muted); line-height: 1.8; margin-top: 14px; }
+
+.book-success { text-align: center; padding: 6px 0 4px; }
+.success-icon {
+  width: 54px; height: 54px; margin: 0 auto 12px; border-radius: 50%;
+  background: var(--green-bg); color: var(--green); display: grid; place-items: center;
+}
+.success-icon svg { width: 26px; height: 26px; }
+.book-success h3 { font-size: 17px; font-weight: 800; }
+.book-success > p { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.book-success > p strong { color: var(--ink); font-size: 15px; }
+.success-box {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  background: #f7f9fc; border: 1px solid var(--line); border-radius: 12px;
+  padding: 13px; margin: 14px 0; text-align: right;
+}
+.success-box div { display: flex; flex-direction: column; gap: 2px; }
+.success-box span { font-size: 10.5px; color: var(--muted); }
+.success-box strong { font-size: 13px; font-variant-numeric: tabular-nums; }
+.success-note { font-size: 12.5px; color: var(--ink-2); line-height: 1.9; background: #fffaf0; border: 1px solid #f2e3c6; border-radius: 10px; padding: 11px 13px; }
+
+.pub-modal { width: min(520px, 100%); }
+
+@media (max-width: 860px) {
+  .pub-top { padding: 12px 14px; }
+  .pub-main { padding: 14px 12px 44px; }
+  .pub-hero { padding: 20px 16px; border-radius: 14px; }
+  .pub-hero h1 { font-size: 19px; }
+  .pub-hero p { font-size: 12.5px; }
+  .trips-grid { grid-template-columns: 1fr; gap: 12px; }
+  .trip-card { border-radius: 14px; }
+  .pub-modal { max-height: 94vh; }
+  .pub-modal .modal-foot .btn { flex: 1; }
+}
+
+/* ---------- print ---------- */
+@media print {
+  @page { size: A4 portrait; margin: 10mm; }
+  body { background: #fff; font-size: 11px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .sidebar, .topbar, .tabbar, .filters, .report-tabs, .no-print, .toast, .modal-backdrop, .login-screen { display: none !important; }
+  .main { padding: 0; }
+  .view { display: none !important; }
+  .view.active { display: block !important; }
+  .card { border: 0; box-shadow: none; border-radius: 0; }
+  .card-head { padding: 0 0 10px; border-bottom: 1.5px solid #333; }
+  .print-head { display: block; margin-bottom: 12px; }
+  .report-summary { padding: 10px 0; border-bottom: 1px solid #ccc; grid-template-columns: repeat(4, 1fr) !important; gap: 8px; }
+  .sum-item { background: #fff; border: 0; padding: 0; }
+  .sum-item strong { font-size: 12.5px; }
+  table { font-size: 8.6px; width: 100%; }
+  thead th, tbody td, tfoot td { padding: 4px 4px; white-space: normal; }
+  thead th { background: #f0f0f0 !important; color: #000; }
+  .cell-main, .cell-sub { white-space: normal; }
+  tbody td { border-bottom: 1px solid #ddd; }
+  .badge { border: 1px solid #999; background: #fff !important; color: #000 !important; }
+  .badge::before { display: none; }
+  .row-actions, .report-foot .btn { display: none; }
+  .report-foot { border-top: 1px solid #ccc; }
+  a { color: #000; text-decoration: none; }
+}
+
+/* ===== حساب العميل والحجز (Supabase) ===== */
+.auth-tabs{display:flex;gap:6px;background:#eef3f7;border-radius:12px;padding:4px;margin:0 0 14px}
+.auth-tabs button{flex:1;border:0;background:transparent;padding:9px 6px;border-radius:9px;font-family:inherit;font-size:12.5px;font-weight:700;color:#456;cursor:pointer}
+.auth-tabs button.active{background:#fff;color:#103c5e;box-shadow:0 2px 6px rgba(16,60,94,.12)}
+.btn-google{width:100%;display:flex;align-items:center;justify-content:center;gap:9px;background:#fff;border:1.5px solid #dbe4ec;color:#1b2b3a;font-weight:700;padding:12px;border-radius:12px}
+.btn-google:hover{background:#f7fafc}
+.auth-hint{font-size:12px;color:#6b7d8d;margin:10px 2px 0;line-height:1.6}
+.pay-card{background:#f6fafc;border:1px solid #dbe7ef;border-radius:14px;padding:13px 14px}
+.pay-card-head{font-weight:800;color:#103c5e;font-size:13.5px;margin-bottom:9px}
+.pay-num{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #e2ebf2;border-radius:10px;padding:8px 10px;margin-bottom:7px;font-size:12.5px}
+.pay-num span{color:#6b7d8d}
+.pay-num b{font-size:14px;color:#0f2f4a;letter-spacing:.3px}
+.pay-num .btn{margin-inline-start:auto}
+.pay-line{font-size:12.5px;color:#3d5568;margin:0 0 8px;line-height:1.7}
+.pay-steps{margin:8px 0 0;padding-inline-start:18px;font-size:12.5px;color:#3d5568;line-height:1.9}
+.pay-steps li{margin-bottom:2px}
+.acc-pay{display:inline-block;margin-top:5px;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px}
+.acc-pay-unpaid{background:#fdecec;color:#b3261e}
+.acc-pay-proof{background:#fff4e0;color:#9a6400}
+.acc-pay-paid{background:#e8f6ee;color:#1a7f4b}
+
+/* ===== ملف الحجز للطباعة / PDF ===== */
+#printSheet{display:none}
+.print-doc{background:#fff;color:#0f2233;padding:8mm;font-family:'Cairo',Tahoma,Arial,sans-serif}
+.print-doc-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #103c5e;padding-bottom:8px;margin-bottom:12px}
+.print-doc-head strong{display:block;font-size:18px;color:#103c5e}
+.print-doc-head span{font-size:12px;color:#5a7286}
+.print-doc-ref{font-size:15px;font-weight:800;color:#103c5e}
+.print-table{width:100%;border-collapse:collapse;font-size:12px}
+.print-table th{width:32%;text-align:right;padding:6px 8px;background:#f2f6f9;border:1px solid #dbe6ee;font-weight:700;color:#274a63}
+.print-table td{padding:6px 8px;border:1px solid #dbe6ee;color:#12283a}
+.print-doc-foot{margin-top:12px;font-size:10.5px;color:#6b7d8d;text-align:center}
+@media print{
+  body.printing-sheet > *:not(#printSheet){display:none !important}
+  body.printing-sheet #printSheet{display:block !important}
+}
+
+/* ===== شاشة الرحلات ===== */
+.view-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.view-head h2{font-size:19px;color:#103c5e}
+.view-head p{font-size:12.5px;color:#6b7d8d;margin-top:3px}
+.trip-cell{display:flex;align-items:center;gap:9px}
+.trip-cell img{width:56px;height:40px;object-fit:cover;border-radius:7px;border:1px solid var(--line,#dbe6ee)}
+.trip-noimg{width:56px;height:40px;border-radius:7px;background:#eef3f7;display:inline-block}
+@media (max-width:640px){
+  .view-head .btn{width:100%}
+}
+</style>
+
+<style>
+  /* شاشة التحميل — CSS داخلي عشان تظهر فورًا قبل أي ملف خارجي */
+  .splash{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(165deg,#123f63 0%,#0a2437 100%);color:#fff;
+    transition:opacity .35s ease,visibility .35s ease}
+  .splash.hide{opacity:0;visibility:hidden;pointer-events:none}
+  .splash-inner{display:flex;flex-direction:column;align-items:center;gap:9px;padding:20px;text-align:center}
+  .splash-logo{width:64px;height:64px;border-radius:18px;overflow:hidden;box-shadow:0 12px 26px rgba(0,0,0,.3);line-height:0}
+  .splash-name{font-family:'Cairo',Tahoma,Arial,sans-serif;font-size:19px;font-weight:800;letter-spacing:.2px}
+  .splash-sub{font-family:'Cairo',Tahoma,Arial,sans-serif;font-size:12px;color:#a8bed1}
+  .splash-bar{width:124px;height:3px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden;margin-top:10px}
+  .splash-bar span{display:block;height:100%;width:38%;border-radius:99px;background:#d4a24a;animation:sp-slide 1.15s ease-in-out infinite}
+  @keyframes sp-slide{0%{transform:translateX(-110%)}100%{transform:translateX(300%)}}
+  .splash-slow{font-family:'Cairo',Tahoma,Arial,sans-serif;font-size:11.5px;color:#c8d8e4;opacity:0;transition:opacity .3s ease;margin-top:6px;min-height:16px}
+  .splash-slow.show{opacity:1}
+</style>
+</head>
+<body class="pub">
+
+<div class="splash" id="splash" aria-hidden="true">
+  <div class="splash-inner">
+    <div class="splash-logo" aria-hidden="true">
+      <svg viewBox="0 0 64 64" width="64" height="64" role="img">
+        <defs>
+          <linearGradient id="sg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#17547f"/>
+            <stop offset="1" stop-color="#0c2b44"/>
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" rx="16" fill="url(#sg)"/>
+        <path d="M14 36.5l36-16.5-9.6 18.6-11.1 3.3-4.1 9.4-3.2-7.8-8-7z" fill="#d4a24a"/>
+        <path d="M40 20L27.3 38.6l-1.9 4.4 3.2-1 2.1-4.7z" fill="#b8893a" opacity=".55"/>
+      </svg>
+    </div>
+    <div class="splash-name">مكتب الرحلات</div>
+    <div class="splash-sub">احجز رحلتك القادمة</div>
+    <div class="splash-bar"><span></span></div>
+    <p class="splash-slow" id="splashSlow">النت بطيء، بنحمل…</p>
+  </div>
+</div>
+<script>
+  setTimeout(function () {
+    var s = document.getElementById('splash');
+    if (s && !s.classList.contains('hide')) { s.classList.add('hide'); setTimeout(function () { s.remove(); }, 400); }
+  }, 6000);
+</script>
+
+<header class="pub-top">
+  <div class="pub-brand">
+    <img class="brand-logo" src="assets/logo.svg" width="40" height="40" alt="شعار مكتب الرحلات">
+    <div class="brand-text">
+      <strong>مكتب الرحلات</strong>
+      <span>احجز رحلتك القادمة</span>
+    </div>
+  </div>
+  <div class="pub-actions">
+    <button class="btn btn-sm" id="accountBtn">دخول / حساب جديد</button>
+    <a class="btn btn-sm pub-login" href="index.html">دخول المكتب</a>
+  </div>
+</header>
+
+<main class="pub-main">
+  <section class="pub-hero">
+    <h1>اختار رحلتك وسيب الباقي علينا</h1>
+    <p>الرحلات المتاحة دلوقتي — اختار اللي يناسبك، ابعت طلب الحجز، والمكتب هيتواصل معاك لتأكيد الدفع.</p>
+    <div class="pub-hero-facts">
+      <span><b id="tripsCount">—</b> رحلات متاحة</span>
+      <span>أسعار للفرد</span>
+      <span>تأكيد من المكتب قبل الدفع</span>
+    </div>
+  </section>
+
+  <div class="pub-section-head">
+    <h2>الرحلات المتاحة</h2>
+    <p>الأماكن محدودة — الحجز بترتيب الطلبات</p>
+  </div>
+
+  <div class="trips-grid" id="trips" aria-busy="true">
+    <div class="skeleton-card"><div class="sk-line w40"></div><div class="sk-line w70"></div><div class="sk-line w60"></div><div class="sk-line w50"></div><div class="sk-line w70"></div></div>
+    <div class="skeleton-card"><div class="sk-line w40"></div><div class="sk-line w70"></div><div class="sk-line w60"></div><div class="sk-line w50"></div><div class="sk-line w70"></div></div>
+    <div class="skeleton-card"><div class="sk-line w40"></div><div class="sk-line w70"></div><div class="sk-line w60"></div><div class="sk-line w50"></div><div class="sk-line w70"></div></div>
+  </div>
+
+  <p class="pub-foot">مكتب الرحلات — للاستفسار تواصل مع المكتب على الرقم اللي وصلك في تأكيد الطلب.</p>
+</main>
+
+<div class="modal-backdrop" id="bookBackdrop" hidden>
+  <div class="modal pub-modal" role="dialog" aria-modal="true" aria-labelledby="bookTitle">
+    <div class="modal-head">
+      <h2 id="bookTitle">طلب حجز</h2>
+      <button class="icon-btn" id="bookClose" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="bookBody"></div>
+    <div class="modal-foot" id="bookFoot"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script defer>/* إعدادات الاتصال بـ Supabase — المفتاح ده عام (publishable) وآمن في المتصفح مع قواعد الحماية */
+window.SB_CONFIG = {
+  url: 'https://acdwyqvrrekyaqknxsgh.supabase.co',
+  anon: 'sb_publishable_ZiGQEkNLlHUqfDhmIBGuoA_Y-h1-879'
+};
+</script>
+<script defer>'use strict';
+
+/* =========================================================
+   عميل Supabase صغير (بدون مكتبات) — يستخدم في واجهة العميل ولوحة المكتب
+   ========================================================= */
+(function () {
+  const CFG = window.SB_CONFIG || {};
+  const BASE = String(CFG.url || '').replace(/\/$/, '');
+  const KEY = CFG.anon || '';
+  const SKEY = 'td.session.v1';
+
+  let session = null;
+  const listeners = [];
+
+  function configured() { return !!(BASE && KEY); }
+
+  function readSession() {
+    try {
+      const raw = localStorage.getItem(SKEY);
+      if (!raw) return null;
+      const s = JSON.parse(raw);
+      return s && s.access_token ? s : null;
+    } catch (e) { return null; }
+  }
+
+  function writeSession(s) {
+    session = s;
+    try {
+      if (s) localStorage.setItem(SKEY, JSON.stringify(s));
+      else localStorage.removeItem(SKEY);
+    } catch (e) { /* private mode */ }
+    listeners.forEach((f) => { try { f(session); } catch (e) { /* ignore */ } });
+  }
+
+  function adopt(tok) {
+    if (!tok || !tok.access_token) return null;
+    return {
+      access_token: tok.access_token,
+      refresh_token: tok.refresh_token || null,
+      expires_at: Date.now() + (Number(tok.expires_in) || 3600) * 1000,
+      user: tok.user || null
+    };
+  }
+
+  async function call(path, opts) {
+    opts = opts || {};
+    const headers = Object.assign({ apikey: KEY }, opts.headers || {});
+    if (opts.json !== false && opts.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+    const r = await fetch(BASE + path, { method: opts.method || 'GET', headers, body: opts.body });
+    const txt = await r.text();
+    let data = null;
+    if (txt) { try { data = JSON.parse(txt); } catch (e) { data = { raw: txt }; } }
+    if (!r.ok) {
+      const msg = (data && (data.msg || data.message || data.error_description || data.error)) || ('HTTP ' + r.status);
+      const err = new Error(msg);
+      err.status = r.status;
+      err.data = data;
+      throw err;
+    }
+    return data;
+  }
+
+  async function auth(path, body) {
+    return call(path, { method: 'POST', body: JSON.stringify(body || {}) });
+  }
+
+  /* ---------- session ---------- */
+  async function ensureSession() {
+    if (!session) session = readSession();
+    if (!session) return null;
+    if (session.expires_at && session.expires_at - 60000 < Date.now() && session.refresh_token) {
+      try {
+        const tok = await auth('/auth/v1/token?grant_type=refresh_token', { refresh_token: session.refresh_token });
+        const next = adopt(tok);
+        if (next) { next.user = next.user || session.user; writeSession(next); return next; }
+      } catch (e) {
+        writeSession(null);
+        return null;
+      }
+    }
+    return session;
+  }
+
+  /* الرجوع من جوجل: التوكن بييجي في الهاش */
+  function absorbRedirect() {
+    if (!location.hash || location.hash.length < 3) return null;
+    const p = new URLSearchParams(location.hash.slice(1));
+    if (!p.get('access_token')) return null;
+    const s = adopt({
+      access_token: p.get('access_token'),
+      refresh_token: p.get('refresh_token'),
+      expires_in: p.get('expires_in')
+    });
+    if (s) {
+      writeSession(s);
+      history.replaceState(null, '', location.pathname + location.search);
+      return s;
+    }
+    return null;
+  }
+
+  /* ---------- auth api ---------- */
+  const authApi = {
+    configured,
+    session: () => session,
+    async init() {
+      absorbRedirect();
+      session = readSession();
+      if (session && (!session.user || !session.user.id)) {
+        try {
+          const u = await call('/auth/v1/user', { headers: { Authorization: 'Bearer ' + session.access_token } });
+          if (u && u.id) { session.user = u; writeSession(session); }
+        } catch (e) { /* ignore */ }
+      }
+      return session;
+    },
+    onChange(fn) { listeners.push(fn); },
+    async signUp(email, password, meta) {
+      const tok = await auth('/auth/v1/signup', { email, password, data: meta || {} });
+      if (!tok || !tok.access_token) throw new Error('تعذر إنشاء الحساب — جرّب تسجيل الدخول.');
+      const s = adopt(tok);
+      writeSession(s);
+      return s;
+    },
+    async signIn(email, password) {
+      const tok = await auth('/auth/v1/token?grant_type=password', { email, password });
+      const s = adopt(tok);
+      writeSession(s);
+      return s;
+    },
+    async signOut() {
+      const s = session || readSession();
+      writeSession(null);
+      if (s) { try { await call('/auth/v1/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + s.access_token } }); } catch (e) { /* ignore */ } }
+    },
+    google(redirectTo) {
+      const back = redirectTo || (location.origin + location.pathname + location.search);
+      location.href = BASE + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(back);
+    },
+    async refreshUser() {
+      const s = await ensureSession();
+      if (!s) return null;
+      const u = await call('/auth/v1/user', { headers: { Authorization: 'Bearer ' + s.access_token } });
+      s.user = u; writeSession(s);
+      return u;
+    }
+  };
+
+  /* ---------- data ---------- */
+  async function rest(path, opts) {
+    const s = await ensureSession();
+    opts = opts || {};
+    const headers = Object.assign({}, opts.headers || {});
+    if (s) headers.Authorization = 'Bearer ' + s.access_token;
+    return call('/rest/v1/' + path, Object.assign({}, opts, { headers }));
+  }
+
+  const db = {
+    select: (table, qs) => rest(table + '?' + (qs || 'select=*')),
+    insert(table, row) {
+      return rest(table, { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(row) });
+    },
+    update(table, qs, patch) {
+      return rest(table + '?' + qs, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify(patch) });
+    },
+    remove(table, qs) {
+      return rest(table + '?' + qs, { method: 'DELETE', headers: { Prefer: 'return=representation' } });
+    },
+    upsert(table, rows, onConflict) {
+      const qs = onConflict ? '?on_conflict=' + onConflict : '';
+      return rest(table + qs, {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+        body: JSON.stringify(rows)
+      });
+    }
+  };
+
+  /* ---------- storage ---------- */
+  const storage = {
+    async upload(bucket, path, blob, contentType) {
+      const s = await ensureSession();
+      if (!s) throw new Error('لازم تسجل دخول الأول.');
+      const r = await fetch(BASE + '/storage/v1/object/' + bucket + '/' + path, {
+        method: 'POST',
+        headers: {
+          apikey: KEY,
+          Authorization: 'Bearer ' + s.access_token,
+          'Content-Type': contentType || blob.type || 'application/octet-stream',
+          'x-upsert': 'true'
+        },
+        body: blob
+      });
+      if (!r.ok) {
+        const t = await r.text();
+        throw new Error('رفع الصورة فشل: ' + t.slice(0, 120));
+      }
+      return path;
+    },
+    async signedUrl(bucket, path, expires) {
+      const s = await ensureSession();
+      if (!s) throw new Error('لازم تسجل دخول الأول.');
+      const d = await call('/storage/v1/object/sign/' + bucket + '/' + encodeURI(path), {
+        method: 'POST',
+        body: JSON.stringify({ expiresIn: expires || 3600 }),
+        headers: { Authorization: 'Bearer ' + s.access_token }
+      });
+      const raw = d && (d.signedURL || d.signedUrl);
+      return raw ? BASE + '/storage/v1' + raw : '';
+    },
+    /* بايتات الملف بمصادقة المستخدم — بترجع blob URL للعرض مباشرة */
+    async objectUrl(bucket, path) {
+      const s = await ensureSession();
+      if (!s) throw new Error('لازم تسجل دخول الأول.');
+      const r = await fetch(BASE + '/storage/v1/object/authenticated/' + bucket + '/' + encodeURI(path), {
+        headers: { apikey: KEY, Authorization: 'Bearer ' + s.access_token }
+      });
+      if (!r.ok) throw new Error('مش قادر أفتح الملف (' + r.status + ')');
+      const blob = await r.blob();
+      return URL.createObjectURL(blob);
+    },
+    publicUrl(bucket, path) {
+      return BASE + '/storage/v1/object/public/' + bucket + '/' + encodeURI(path);
+    }
+  };
+
+  function phoneToEmail(phone) {
+    const digits = String(phone || '').replace(/[^\d]/g, '');
+    return 'p' + digits + '@example.org';
+  }
+  function phoneDigits(phone) { return String(phone || '').replace(/[^\d]/g, ''); }
+
+  window.SB = { auth: authApi, db, storage, phoneToEmail, phoneDigits, configured, _call: call };
+})();
+</script>
+<script defer>/* بيانات الرحلات المتاحة — مشتركة بين واجهة العميل ولوحة المكتب */
+window.TRIPS_SEED = [
+  { id: 't1', image: 'assets/img/sharm-fb1267ce.webp', destination: 'شرم الشيخ', type: 'tour', departDate: '2027-01-05', nights: 5, pricePerPerson: 8500, seats: 12, summary: 'منتجع 5 نجوم — إفطار وعشاء — رحلة بحرية' },
+  { id: 't2', image: 'assets/img/hurghada-cc90af9b.webp', destination: 'الغردقة', type: 'hotel', departDate: '2027-01-12', nights: 4, pricePerPerson: 6200, seats: 8, summary: 'فندق على البحر — إفطار وعشاء' },
+  { id: 't3', image: 'assets/img/istanbul-3cb2870f.webp', destination: 'إسطنبول', type: 'flight', departDate: '2027-02-03', nights: 7, pricePerPerson: 18500, seats: 6, summary: 'تذاكر طيران وفندق في تقسيم' },
+  { id: 't4', image: 'assets/img/umrah-85fef295.webp', destination: 'العمرة — مكة والمدينة', type: 'tour', departDate: '2027-01-20', nights: 7, pricePerPerson: 32000, seats: 10, summary: 'باقة عمرة — فندق قريب من الحرم' },
+  { id: 't5', image: 'assets/img/luxor-2356d8e9.webp', destination: 'الأقصر وأسوان', type: 'tour', departDate: '2027-02-14', nights: 4, pricePerPerson: 9000, seats: 15, summary: 'برنامج سياحي — مرشد — زيارات أثرية' },
+  { id: 't6', image: 'assets/img/dubai-4de5bbb8.webp', destination: 'دبي', type: 'flight', departDate: '2027-03-01', nights: 6, pricePerPerson: 21500, seats: 5, summary: 'طيران وفندق 4 نجوم' }
+];
+</script>
+<script defer>'use strict';
+
+/* =========================================================
+   واجهة العميل — الرحلات والحجز
+   البيانات من Supabase (حساب العميل + الحجز + صور الجواز والإثبات)
+   ========================================================= */
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+const moneyFmt = new Intl.NumberFormat('en-US');
+const money = (n) => moneyFmt.format(Math.round(Number(n) || 0)) + ' ج.م';
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const TYPES = { tour: 'رحلة سياحية', hotel: 'حجز فندق', flight: 'طيران' };
+const TYPE_CLASS = { tour: 'type-tour', hotel: 'type-hotel', flight: 'type-flight' };
+const STATUS_LABEL = { new: 'جديد', confirmed: 'مؤكد', completed: 'مكتمل', cancelled: 'ملغي' };
+const PAY_LABEL = { unpaid: 'لم يتم الدفع', proof: 'بانتظار تأكيد الدفع', paid: 'مدفوع' };
+const METHOD_LABEL = { branch: 'الدفع في الفرع', vodafone: 'فودافون كاش', instapay: 'إنستاباي' };
+
+let TRIPS = [];
+let SETTINGS = { payment: {} };
+let ME = null;              // { user, profile, customer }
+let PENDING_TRIP = null;    // رحلة مستنية بعد تسجيل الدخول
+let passportImage = null;
+let proofImage = null;
+
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const [y, m, d] = String(iso).split('-');
+  return `${d}/${m}/${y}`;
+}
+function todayISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function toast(msg, ms = 2600) {
+  const el = $('#toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+/* ضغط أي صورة قبل الرفع (WebP بحد أقصى 1200px) */
+function compressImage(file, maxSide = 1200, quality = 0.72) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      let w = img.naturalWidth, h = img.naturalHeight;
+      const scale = Math.min(1, maxSide / Math.max(w, h));
+      w = Math.round(w * scale); h = Math.round(h * scale);
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      c.toBlob((blob) => {
+        if (!blob) return reject(new Error('compress'));
+        resolve({ blob, width: w, height: h, previewUrl: URL.createObjectURL(blob), size: blob.size });
+      }, 'image/webp', quality);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image')); };
+    img.src = url;
+  });
+}
+
+/* ---------------- trips ---------------- */
+async function loadTrips() {
+  try {
+    const rows = await SB.db.select('trips', 'select=*&active=eq.true&order=sort.asc,created_at.asc');
+    TRIPS = (rows || []).map((t) => ({
+      id: t.id,
+      image: t.image_url || '',
+      destination: t.destination,
+      type: t.type,
+      departDate: t.depart_date,
+      nights: t.nights,
+      pricePerPerson: Number(t.price_per_person),
+      seats: t.seats,
+      summary: t.summary || ''
+    }));
+  } catch (e) {
+    TRIPS = (window.TRIPS_SEED || []).slice();
+    console.warn('trips fallback', e);
+  }
+  if (!TRIPS.length) TRIPS = (window.TRIPS_SEED || []).slice();
+}
+
+function renderTrips() {
+  const el = $('#trips');
+  if (!el) return;
+  const count = TRIPS.filter((t) => t.seats > 0).length;
+  const cEl = $('#tripsCount');
+  if (cEl) cEl.textContent = count;
+  el.setAttribute('aria-busy', 'false');
+  el.innerHTML = TRIPS.map((t) => {
+    const soldOut = !t.seats || t.seats <= 0;
+    const img = t.image || '';
+    const src = /^https?:/.test(img) ? img : img;
+    return `<article class="trip-card ${soldOut ? 'sold-out' : ''}">
+      ${src ? `<img class="trip-img" src="${esc(src)}" width="800" height="500" alt="${esc(t.destination)}" loading="lazy" decoding="async">` : ''}
+      <div class="trip-body">
+      <div class="trip-top">
+        <span class="type-tag"><span class="type-dot ${TYPE_CLASS[t.type] || 'type-tour'}"></span>${TYPES[t.type] || ''}</span>
+        <span class="badge ${soldOut ? 'badge-red' : 'badge-green'}">${soldOut ? 'اكتمل العدد' : t.seats + ' مكان متاح'}</span>
+      </div>
+      <h3 class="trip-title">${esc(t.destination)}</h3>
+      <p class="trip-summary">${esc(t.summary)}</p>
+      <ul class="trip-meta">
+        <li><span>السفر</span><strong>${fmtDate(t.departDate)}</strong></li>
+        <li><span>المدة</span><strong>${t.nights} ليالٍ</strong></li>
+        <li><span>للفرد</span><strong>${money(t.pricePerPerson)}</strong></li>
+      </ul>
+      <div class="trip-foot">
+        <div class="trip-price"><strong>${money(t.pricePerPerson)}</strong><span>للفرد</span></div>
+        <button class="btn btn-primary" data-book="${esc(t.id)}" ${soldOut ? 'disabled' : ''}>${soldOut ? 'غير متاح' : 'احجز الرحلة'}</button>
+      </div>
+      </div>
+    </article>`;
+  }).join('');
+}
+
+/* ---------------- sheet ---------------- */
+function openSheet(title, body, foot) {
+  $('#bookTitle').textContent = title;
+  $('#bookBody').innerHTML = body;
+  $('#bookFoot').innerHTML = foot || '';
+  $('#bookBackdrop').hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+function closeSheet() {
+  $('#bookBackdrop').hidden = true;
+  document.body.style.overflow = '';
+  passportImage = null;
+  proofImage = null;
+}
+
+/* ---------------- account / auth ---------------- */
+function renderAccountBtn() {
+  const btn = document.getElementById('accountBtn');
+  if (!btn) return;
+  const name = (ME && (ME.customer?.name || ME.profile?.full_name || ME.user?.email)) || '';
+  btn.textContent = ME ? (String(name).split(' ')[0] || 'حسابي') + ' — حسابي' : 'دخول / حساب جديد';
+}
+
+async function loadMe() {
+  const s = SB.auth.session();
+  if (!s || !s.user) { ME = null; renderAccountBtn(); return null; }
+  try {
+    const prof = await SB.db.select('profiles', 'select=*&id=eq.' + s.user.id);
+    const cust = await SB.db.select('customers', 'select=*&user_id=eq.' + s.user.id);
+    ME = { user: s.user, profile: (prof && prof[0]) || null, customer: (cust && cust[0]) || null };
+  } catch (e) {
+    ME = { user: s.user, profile: null, customer: null };
+  }
+  renderAccountBtn();
+  return ME;
+}
+
+const AUTH_TABS = [
+  ['google', 'جوجل'],
+  ['email', 'الإيميل'],
+  ['phone', 'الموبايل']
+];
+
+function openAuth(mode, tab) {
+  const isLogin = mode !== 'register';
+  const active = tab || 'google';
+  openSheet(isLogin ? 'تسجيل الدخول' : 'حساب جديد', `
+    <div class="auth-switch">
+      <button class="${isLogin ? 'active' : ''}" data-auth="login">دخول</button>
+      <button class="${isLogin ? '' : 'active'}" data-auth="register">حساب جديد</button>
+    </div>
+    <div class="auth-tabs">
+      ${AUTH_TABS.map(([k, label]) => `<button data-tab="${k}" class="${k === active ? 'active' : ''}">${label}</button>`).join('')}
+    </div>
+    <div id="authPane"></div>
+    <p class="book-note">الحساب بيخلي المكتب يشوف بياناتك وحجوزاتك، وتقدر تتابع حالة الدفع من «حسابي».</p>
+  `, `<button class="btn" id="authCancel">إلغاء</button>`);
+
+  $('#authCancel').addEventListener('click', () => { PENDING_TRIP = null; closeSheet(); });
+  $$('[data-auth]').forEach((b) => b.addEventListener('click', () => openAuth(b.dataset.auth, active)));
+  $$('[data-tab]').forEach((b) => b.addEventListener('click', () => openAuth(mode, b.dataset.tab)));
+  renderAuthPane(isLogin, active);
+}
+
+function renderAuthPane(isLogin, tab) {
+  const pane = $('#authPane');
+  if (!pane) return;
+  if (tab === 'google') {
+    pane.innerHTML = `
+      <button class="btn btn-google" id="googleBtn">
+        <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.6 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.2 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-2.8-.4-4.1H24v8.4h12.5c-.3 2.1-1.6 5.2-4.6 7.3l7.6 5.9c4.4-4.1 6.6-10.1 6.6-17.5z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.5-.8-3.1-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.8-5.8l-7.6-5.9c-2 1.4-4.8 2.4-8.2 2.4-6.4 0-11.7-3.7-13.6-9.9l-7.8 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+        الدخول بحساب جوجل
+      </button>
+      <p class="auth-hint">أسهل طريقة — من غير كود ومن غير باسورد.</p>`;
+    $('#googleBtn').addEventListener('click', () => SB.auth.google());
+    return;
+  }
+  const isEmail = tab === 'email';
+  pane.innerHTML = `
+    <form id="authForm" class="form-grid" novalidate>
+      ${isLogin ? '' : `<div class="field full"><label>الاسم بالكامل</label><input name="name" autocomplete="name" required></div>`}
+      <div class="field full">
+        <label>${isEmail ? 'الإيميل' : 'رقم الموبايل'}</label>
+        <input name="ident" ${isEmail ? 'type="email" autocomplete="email"' : 'inputmode="tel" autocomplete="tel"'} dir="ltr" placeholder="${isEmail ? 'name@example.com' : '01xxxxxxxxx'}" required>
+      </div>
+      <div class="field full"><label>كلمة المرور</label><input name="password" type="password" dir="ltr" minlength="6" required></div>
+      <div class="form-error" id="authError"></div>
+    </form>
+    <p class="auth-hint">${isLogin ? 'لو نسيت كلمة المرور، المكتب يقدر يعملها لك من جديد.' : 'كلمة مرور من 6 حروف أو أرقام على الأقل.'}</p>`;
+  const foot = $('#bookFoot');
+  foot.innerHTML = `<button class="btn btn-primary" id="authSubmit">${isLogin ? 'دخول' : 'إنشاء الحساب'}</button>
+    <button class="btn" id="authCancel2">إلغاء</button>`;
+  $('#authCancel2').addEventListener('click', () => { PENDING_TRIP = null; closeSheet(); });
+  $('#authSubmit').addEventListener('click', () => doAuth(isLogin, isEmail));
+}
+
+async function doAuth(isLogin, isEmail) {
+  const f = $('#authForm');
+  const d = Object.fromEntries(new FormData(f).entries());
+  const err = $('#authError');
+  const fail = (m) => { err.textContent = m; err.classList.add('show'); };
+  const ident = String(d.ident || '').trim();
+  const pass = String(d.password || '');
+  if (!ident) return fail(isEmail ? 'اكتب الإيميل.' : 'اكتب رقم الموبايل.');
+  if (pass.length < 6) return fail('كلمة المرور 6 حروف على الأقل.');
+  const email = isEmail ? ident.toLowerCase() : SB.phoneToEmail(ident);
+  const btn = $('#authSubmit');
+  btn.disabled = true;
+  btn.textContent = 'لحظة…';
+  try {
+    if (isLogin) await SB.auth.signIn(email, pass);
+    else await SB.auth.signUp(email, pass, { full_name: String(d.name || '').trim(), phone: isEmail ? null : SB.phoneDigits(ident) });
+    await loadMe();
+    if (ME && ME.profile && !ME.customer) {
+      try {
+        const row = await SB.db.insert('customers', {
+          user_id: ME.user.id,
+          name: (d.name || ME.profile.full_name || '').trim() || null,
+          phone: isEmail ? (ME.profile.phone || null) : SB.phoneDigits(ident),
+          email: isEmail ? email : (ME.profile.email || null)
+        });
+        if (row && row[0]) ME.customer = row[0];
+      } catch (e) { /* موجود بالفعل */ }
+    }
+    const trip = PENDING_TRIP;
+    PENDING_TRIP = null;
+    closeSheet();
+    if (trip) openBooking(trip);
+    else toast('تم تسجيل الدخول');
+  } catch (e) {
+    const msg = String(e.message || '');
+    if (/already|registered|exists/i.test(msg)) fail('البيانات دي مسجلة قبل كده — جرّب تسجيل الدخول.');
+    else if (/invalid|credentials/i.test(msg)) fail('البيانات غير صحيحة — راجع الإيميل/الموبايل وكلمة المرور.');
+    else fail(msg || 'حصل خطأ — جرّب تاني.');
+    btn.disabled = false;
+    btn.textContent = isLogin ? 'دخول' : 'إنشاء الحساب';
+  }
+}
+
+/* ---------------- booking ---------------- */
+function payBlock(method, total) {
+  const pay = (SETTINGS && SETTINGS.payment) || {};
+  if (method === 'branch') {
+    return `<div class="pay-card pay-branch">
+      <div class="pay-card-head">الدفع في الفرع</div>
+      <p class="pay-line">${esc(pay.branch_note || 'هتدفع في الفرع عند وصولك، والمكتب بيأكد الدفع بعد كده.')}</p>
+      <ol class="pay-steps">
+        <li>الحجز بيتم عادي من غير أي تحويل دلوقتي.</li>
+        <li>تروح الفرع في الميعاد اللي المكتب هيأكده لك.</li>
+        <li>تدفع هناك، والمكتب يسجل «تم الدفع» على حسابك.</li>
+      </ol>
+    </div>`;
+  }
+  const number = method === 'vodafone' ? (pay.vodafone || '') : (pay.instapay || '');
+  const label = method === 'vodafone' ? 'فودافون كاش' : 'إنستاباي';
+  const name = pay.office_name || 'مكتب الرحلات';
+  return `<div class="pay-card">
+    <div class="pay-card-head">حوّل المبلغ على ${label}</div>
+    <div class="pay-num">
+      <span>${label === 'إنستاباي' ? 'العنوان' : 'الرقم'}</span>
+      <b dir="ltr">${esc(number || '—')}</b>
+      ${number ? `<button type="button" class="btn btn-sm" data-copy="${esc(number)}">نسخ</button>` : ''}
+    </div>
+    <div class="pay-num"><span>الاسم</span><b>${esc(name)}</b></div>
+    <ol class="pay-steps">
+      <li>افتح تطبيق ${label} واختار «تحويل».</li>
+      <li>حوّل مبلغ <b>${money(total)}</b> على ${label === 'إنستاباي' ? 'العنوان' : 'الرقم'} اللي فوق.</li>
+      <li>خد سكرين شوت لإشعار التحويل الناجح.</li>
+      <li>ارفع الصورة تحت — المكتب هيراجعها ويأكد الدفع.</li>
+    </ol>
+  </div>`;
+}
+
+function openBooking(tripId) {
+  const t = TRIPS.find((x) => String(x.id) === String(tripId));
+  if (!t) return;
+  if (!ME) { PENDING_TRIP = tripId; openAuth('register'); return; }
+  passportImage = null;
+  proofImage = null;
+  const c = ME.customer || {};
+  const p = ME.profile || {};
+  openSheet('طلب حجز — ' + t.destination, `
+    <div class="book-trip">
+      <div>
+        <strong>${esc(t.destination)}</strong>
+        <span>${TYPES[t.type] || ''} · ${fmtDate(t.departDate)} · ${t.nights} ليالٍ</span>
+      </div>
+      <div class="book-trip-price"><strong>${money(t.pricePerPerson)}</strong><span>للفرد</span></div>
+    </div>
+    <form id="bookForm" class="form-grid" novalidate>
+      <div class="field full"><label>الاسم بالكامل</label>
+        <input name="name" value="${esc(c.name || p.full_name || '')}" placeholder="مثال: أحمد محمود" autocomplete="name" required></div>
+      <div class="field"><label>رقم الموبايل / واتساب</label>
+        <input name="phone" value="${esc(c.phone || p.phone || '')}" placeholder="01xxxxxxxxx" inputmode="tel" dir="ltr" autocomplete="tel" required></div>
+      <div class="field"><label>الرقم القومي</label>
+        <input name="nationalId" value="${esc(c.national_id || '')}" placeholder="14 رقم" inputmode="numeric" maxlength="14" dir="ltr"></div>
+      <div class="field"><label>عدد الأفراد</label>
+        <input name="pax" type="number" min="1" max="${t.seats}" value="1" inputmode="numeric" required></div>
+      <div class="field"><label>الإيميل (اختياري)</label>
+        <input name="email" value="${esc(c.email || p.email || '')}" type="email" dir="ltr"></div>
+      <div class="field full"><label>هتروح الفرع؟</label>
+        <div class="branch-choice">
+          <label class="radio-pill"><input type="radio" name="branch" value="yes" checked> هروح الفرع بنفسي</label>
+          <label class="radio-pill"><input type="radio" name="branch" value="no"> مش هروح — محتاج رفع صورة الجواز</label>
+        </div>
+      </div>
+      <div class="field full" id="passportField" hidden>
+        <label>صورة الجواز (بتتضغط تلقائيًا)</label>
+        <input type="file" accept="image/*" id="passportInput">
+        <div class="passport-preview" id="passportPreview"></div>
+      </div>
+      <div class="field full"><label>طريقة الدفع</label>
+        <div class="branch-choice pay-choice">
+          <label class="radio-pill"><input type="radio" name="pay" value="branch" checked> الدفع في الفرع</label>
+          <label class="radio-pill"><input type="radio" name="pay" value="vodafone"> فودافون كاش</label>
+          <label class="radio-pill"><input type="radio" name="pay" value="instapay"> إنستاباي</label>
+        </div>
+      </div>
+      <div class="field full" id="payBox"></div>
+      <div class="field full" id="proofField" hidden>
+        <label>إثبات الدفع (سكرين شوت التحويل — بيتضغط تلقائيًا)</label>
+        <input type="file" accept="image/*" id="proofInput">
+        <div class="passport-preview" id="proofPreview"></div>
+      </div>
+      <div class="field full"><label>ملاحظات (اختياري)</label>
+        <textarea name="notes" placeholder="أي طلبات خاصة: غرفة عائلية، ترتيب مواصلات..."></textarea></div>
+      <div class="book-total" id="bookTotal"></div>
+      <div class="form-error" id="bookError"></div>
+    </form>
+    <p class="book-note">الطلب مش نهائي — المكتب هيكلمك على الرقم اللي كتبته لتأكيد التفاصيل.</p>
+  `, `<button class="btn btn-primary" id="sendRequest">إرسال طلب الحجز</button>
+      <button class="btn" id="cancelBook">إلغاء</button>`);
+
+  const form = $('#bookForm');
+  const paxOf = () => Math.max(1, Math.min(Number(form.pax.value) || 1, t.seats));
+  const refreshTotal = () => {
+    const pax = paxOf();
+    $('#bookTotal').innerHTML = `<span>الإجمالي التقديري</span><strong>${money(t.pricePerPerson * pax)}</strong><span class="muted">(${pax} × ${money(t.pricePerPerson)})</span>`;
+    refreshPay();
+  };
+  const currentPay = () => (document.querySelector('input[name="pay"]:checked') || {}).value || 'branch';
+  function refreshPay() {
+    const v = currentPay();
+    $('#payBox').innerHTML = payBlock(v, t.pricePerPerson * paxOf());
+    $('#proofField').hidden = v === 'branch';
+    $$('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(b.dataset.copy); toast('تم نسخ الرقم'); } catch (e) { toast('انسخ الرقم يدويًا'); }
+    }));
+  }
+  form.pax.addEventListener('input', refreshTotal);
+  $$('input[name="pay"]').forEach((r) => r.addEventListener('change', refreshPay));
+  const togglePassport = () => { $('#passportField').hidden = (document.querySelector('input[name="branch"]:checked') || {}).value !== 'no'; };
+  $$('input[name="branch"]').forEach((r) => r.addEventListener('change', togglePassport));
+  togglePassport();
+  refreshTotal();
+
+  $('#passportInput').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) { passportImage = null; $('#passportPreview').innerHTML = ''; return; }
+    try {
+      const out = await compressImage(f);
+      passportImage = out;
+      $('#passportPreview').innerHTML = `<img src="${out.previewUrl}" alt="صورة الجواز" width="${out.width}" height="${out.height}"><span>تم الضغط: ${Math.round(out.size / 1024)} كيلوبايت</span>`;
+    } catch (err) { passportImage = null; $('#passportPreview').innerHTML = '<span class="text-red">الصورة غير صالحة — جرّب صورة تانية.</span>'; }
+  });
+  $('#proofInput').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) { proofImage = null; $('#proofPreview').innerHTML = ''; return; }
+    try {
+      const out = await compressImage(f);
+      proofImage = out;
+      $('#proofPreview').innerHTML = `<img src="${out.previewUrl}" alt="إثبات الدفع" width="${out.width}" height="${out.height}"><span>تم الضغط: ${Math.round(out.size / 1024)} كيلوبايت</span>`;
+    } catch (err) { proofImage = null; $('#proofPreview').innerHTML = '<span class="text-red">الصورة غير صالحة — جرّب صورة تانية.</span>'; }
+  });
+
+  $('#cancelBook').addEventListener('click', closeSheet);
+  $('#sendRequest').addEventListener('click', () => submitRequest(t));
+}
+
+async function submitRequest(t) {
+  const form = $('#bookForm');
+  const data = Object.fromEntries(new FormData(form).entries());
+  const err = $('#bookError');
+  const fail = (m) => { err.textContent = m; err.classList.add('show'); err.scrollIntoView({ block: 'center' }); };
+  const btn = $('#sendRequest');
+  const pax = Number(data.pax || 0);
+  const phone = String(data.phone || '').replace(/[^\d+]/g, '');
+  const name = String(data.name || '').trim();
+  const nationalId = String(data.nationalId || '').trim();
+  const branch = (document.querySelector('input[name="branch"]:checked') || {}).value === 'yes';
+  const method = (document.querySelector('input[name="pay"]:checked') || {}).value || 'branch';
+
+  if (name.length < 3) return fail('اكتب اسمك بالكامل.');
+  if (!/^(\+?\d{10,15})$/.test(phone)) return fail('رقم الموبايل غير صحيح — اكتبه 11 رقم مثل 01012345678.');
+  if (!pax || pax < 1) return fail('عدد الأفراد لازم يكون فرد واحد على الأقل.');
+  if (pax > t.seats) return fail('المتاح ' + t.seats + ' مكان بس على الرحلة دي.');
+  if (nationalId && !/^\d{14}$/.test(nationalId)) return fail('الرقم القومي لازم 14 رقم.');
+  if (!branch && !passportImage) return fail('لازم ترفع صورة الجواز لو مش هتروح الفرع.');
+  if (method !== 'branch' && !proofImage) return fail('ارفع صورة إثبات التحويل بعد ما تحوّل المبلغ.');
+
+  btn.disabled = true;
+  btn.textContent = 'بنرفع الطلب…';
+  try {
+    const uid = ME.user.id;
+    const stamp = Date.now();
+    let passportPath = null;
+    let proofPath = null;
+    if (passportImage) {
+      passportPath = uid + '/passport-' + stamp + '.webp';
+      await SB.storage.upload('passports', passportPath, passportImage.blob, 'image/webp');
+    }
+    if (proofImage) {
+      proofPath = uid + '/proof-' + stamp + '.webp';
+      await SB.storage.upload('proofs', proofPath, proofImage.blob, 'image/webp');
+    }
+    // ملف العميل
+    let customerId = ME.customer && ME.customer.id;
+    const patch = { name, phone, email: String(data.email || '').trim() || null, national_id: nationalId || null };
+    if (customerId) {
+      await SB.db.update('customers', 'id=eq.' + customerId, patch);
+    } else {
+      const row = await SB.db.insert('customers', Object.assign({ user_id: uid }, patch));
+      customerId = row && row[0] && row[0].id;
+    }
+    const booking = {
+      user_id: uid,
+      customer_id: customerId,
+      trip_id: String(t.id),
+      trip_title: t.destination,
+      trip_type: t.type,
+      depart_date: t.departDate,
+      pax,
+      total: t.pricePerPerson * pax,
+      customer_name: name,
+      customer_phone: phone,
+      customer_email: String(data.email || '').trim() || null,
+      national_id: nationalId || null,
+      notes: String(data.notes || '').trim() || null,
+      branch_visit: branch,
+      passport_path: passportPath,
+      payment_method: method,
+      payment_proof_path: proofPath,
+      payment_status: method === 'branch' ? 'unpaid' : 'proof',
+      status: 'new'
+    };
+    const ins = await SB.db.insert('bookings', booking);
+    const saved = ins && ins[0];
+    if (!saved) throw new Error('لم يتم حفظ الحجز');
+    await loadMe();
+    showSuccess(saved, t, pax, method, phone);
+  } catch (e) {
+    fail(e.message || 'حصل خطأ أثناء إرسال الطلب — جرّب تاني.');
+    btn.disabled = false;
+    btn.textContent = 'إرسال طلب الحجز';
+  }
+}
+
+function showSuccess(b, t, pax, method, phone) {
+  $('#bookTitle').textContent = 'تم استلام طلبك';
+  $('#bookBody').innerHTML = `
+    <div class="book-success">
+      <div class="success-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.5 12.5l5 5 10-10"/></svg></div>
+      <h3>تم استلام طلب الحجز</h3>
+      <p>رقم الطلب <strong dir="ltr">${esc(b.ref || '')}</strong></p>
+      <div class="success-box">
+        <div><span>الرحلة</span><strong>${esc(t.destination)}</strong></div>
+        <div><span>السفر</span><strong>${fmtDate(t.departDate)}</strong></div>
+        <div><span>عدد الأفراد</span><strong>${pax}</strong></div>
+        <div><span>الإجمالي التقديري</span><strong>${money(t.pricePerPerson * pax)}</strong></div>
+        <div><span>طريقة الدفع</span><strong>${METHOD_LABEL[method] || ''}</strong></div>
+      </div>
+      <p class="success-note">${method === 'branch'
+        ? 'هتدفع في الفرع عند وصولك. المكتب هيتواصل معاك على ' + esc(phone) + ' لتأكيد الحجز.'
+        : 'تم استلام إثبات التحويل، والمكتب هيراجعه ويأكد الدفع. المكتب هيتواصل معاك على ' + esc(phone) + '.'}</p>
+      <p class="success-note">تقدر تتابع حالة الحجز في «حسابي».</p>
+    </div>`;
+  $('#bookFoot').innerHTML = `<button class="btn btn-primary" id="closeSuccess">تم</button>
+    <button class="btn" id="bookAnother">حجز رحلة تانية</button>`;
+  $('#closeSuccess').addEventListener('click', () => { closeSheet(); });
+  $('#bookAnother').addEventListener('click', () => { closeSheet(); });
+}
+
+/* ---------------- my account ---------------- */
+async function openMyAccount() {
+  if (!ME) { openAuth('login'); return; }
+  const c = ME.customer || {};
+  const p = ME.profile || {};
+  let mine = [];
+  try {
+    mine = await SB.db.select('bookings', 'select=*&user_id=eq.' + ME.user.id + '&order=created_at.desc');
+  } catch (e) { mine = []; }
+  openSheet('حسابي', `
+    <div class="acc-head">
+      <div><strong>${esc(c.name || p.full_name || 'عميل')}</strong><span dir="ltr">${esc(c.phone || p.phone || '')}</span></div>
+      <button class="btn btn-sm" id="accLogout">خروج</button>
+    </div>
+    <div class="acc-rows">
+      <div><span>الإيميل</span><b dir="ltr">${esc(c.email || p.email || '—')}</b></div>
+      <div><span>الرقم القومي</span><b dir="ltr">${esc(c.national_id || '—')}</b></div>
+    </div>
+    <h4 class="acc-title">طلباتي (${mine.length})</h4>
+    ${mine.length ? mine.map((b) => `<div class="acc-booking">
+        <div>
+          <strong>${esc(b.trip_title || '')}</strong>
+          <span>${esc(b.ref || '')} · ${b.pax} أفراد · ${money(b.total)} · ${METHOD_LABEL[b.payment_method] || ''}</span>
+          <span class="acc-pay acc-pay-${esc(b.payment_status)}">${PAY_LABEL[b.payment_status] || b.payment_status}</span>
+          <button type="button" class="btn btn-sm acc-print" data-print-booking="${esc(b.id)}">طباعة / حفظ PDF</button>
+        </div>
+        <span class="badge ${b.status === 'confirmed' ? 'badge-green' : b.status === 'cancelled' ? 'badge-red' : b.status === 'completed' ? 'badge-gray' : 'badge-blue'}">${STATUS_LABEL[b.status] || b.status}</span>
+      </div>`).join('') : '<p class="muted" style="font-size:12.5px">مفيش طلبات لحد الآن.</p>'}
+    <div class="pay-box">
+      <strong>طرق الدفع</strong>
+      <p>فودافون كاش: <b dir="ltr">${esc((SETTINGS.payment || {}).vodafone || '—')}</b></p>
+      <p>إنستاباي: <b dir="ltr">${esc((SETTINGS.payment || {}).instapay || '—')}</b></p>
+      <span>${esc((SETTINGS.payment || {}).branch_note || '')}</span>
+    </div>
+  `, `<button class="btn btn-primary" id="accClose">تم</button>`);
+  $$('[data-print-booking]').forEach((btn) => btn.addEventListener('click', () => {
+    const b = mine.find((x) => String(x.id) === String(btn.dataset.printBooking));
+    if (b) printCustomerBooking(b);
+  }));
+  $('#accClose').addEventListener('click', closeSheet);
+  $('#accLogout').addEventListener('click', async () => {
+    await SB.auth.signOut();
+    ME = null;
+    renderAccountBtn();
+    closeSheet();
+    toast('تم تسجيل الخروج');
+  });
+}
+
+/* ---------------- wiring ---------------- */
+document.addEventListener('click', (e) => {
+  const bookBtn = e.target.closest('[data-book]');
+  if (bookBtn && !bookBtn.disabled) openBooking(bookBtn.dataset.book);
+});
+document.getElementById('accountBtn').addEventListener('click', () => {
+  if (ME) openMyAccount(); else openAuth('login');
+});
+$('#bookClose').addEventListener('click', closeSheet);
+$('#bookBackdrop').addEventListener('click', (e) => { if (e.target.id === 'bookBackdrop') closeSheet(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+
+/* ---------------- splash ---------------- */
+function hideSplash() {
+  const sp = document.getElementById('splash');
+  if (!sp) return;
+  sp.classList.add('hide');
+  setTimeout(() => { if (sp.parentNode) sp.remove(); }, 420);
+}
+setTimeout(() => { const slow = document.getElementById('splashSlow'); if (slow) slow.classList.add('show'); }, 2200);
+setTimeout(hideSplash, 6000);
+
+async function boot() {
+  if (!SB.configured()) {
+    TRIPS = (window.TRIPS_SEED || []).slice();
+    renderTrips();
+    hideSplash();
+    return;
+  }
+  try {
+    await SB.auth.init();
+    await loadMe();
+    try {
+      const rows = await SB.db.select('settings', 'select=data&id=eq.1');
+      if (rows && rows[0] && rows[0].data) SETTINGS = rows[0].data;
+    } catch (e) { /* ignore */ }
+    await loadTrips();
+  } catch (e) {
+    console.warn(e);
+  }
+  renderTrips();
+  renderAccountBtn();
+  setTimeout(hideSplash, 200);
+}
+
+boot();
+
+
+/* ---------------- ملف الحجز PDF للعميل ---------------- */
+function printCustomerBooking(b) {
+  const c = ME && ME.customer ? ME.customer : {};
+  const rows = [
+    ['رقم الحجز', b.ref || '—'],
+    ['تاريخ الطلب', fmtDate(String(b.created_at || '').slice(0, 10))],
+    ['العميل', b.customer_name || c.name || '—'],
+    ['الموبايل', b.customer_phone || c.phone || '—'],
+    ['الرحلة', b.trip_title || '—'],
+    ['تاريخ السفر', fmtDate(b.depart_date)],
+    ['عدد الأفراد', String(b.pax || 1)],
+    ['الإجمالي', money(b.total)],
+    ['طريقة الدفع', METHOD_LABEL[b.payment_method] || '—'],
+    ['حالة الدفع', PAY_LABEL[b.payment_status] || b.payment_status],
+    ['حالة الحجز', STATUS_LABEL[b.status] || b.status],
+    ['الذهاب للفرع', b.branch_visit === false ? 'مش هروح الفرع — صورة الجواز مرفوعة' : 'هروح الفرع'],
+    ['ملاحظات', b.notes || '—']
+  ];
+  let host = document.getElementById('printSheet');
+  if (!host) { host = document.createElement('div'); host.id = 'printSheet'; document.body.appendChild(host); }
+  host.innerHTML = `<div class="print-doc">
+      <div class="print-doc-head">
+        <div><strong>مكتب الرحلات</strong><span>تفاصيل الحجز</span></div>
+        <div class="print-doc-ref" dir="ltr">${esc(b.ref || '')}</div>
+      </div>
+      <table class="print-table">${rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>
+      <p class="print-doc-foot">تاريخ الطباعة: ${fmtDate(todayISO())} — مكتب الرحلات</p>
+    </div>`;
+  document.body.classList.add('printing-sheet');
+  window.print();
+  setTimeout(() => document.body.classList.remove('printing-sheet'), 800);
+}
+</script>
+</body>
+</html>
