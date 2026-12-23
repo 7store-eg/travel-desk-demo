@@ -7,8 +7,831 @@
 <meta name="description" content="نظام إدارة حجوزات وعملاء ومدفوعات لمكاتب الرحلات">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23103c5e'/%3E%3Cpath d='M14 36l36-16-9 17-11 3-4 9-3-7-9-6z' fill='%23d4a24a'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/fonts.css">
-<link rel="stylesheet" href="assets/styles.css">
+<style>/* خط Cairo محلي — مفيش أي طلب لسيرفر خارجي */
+@font-face {
+  font-family: 'Cairo';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('assets/fonts/cairo-arabic.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+  font-family: 'Cairo';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('assets/fonts/cairo-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+</style>
+<style>:root {
+  --ink: #14213a;
+  --ink-2: #23395c;
+  --muted: #6b7a90;
+  --bg: #f3f5f9;
+  --card: #ffffff;
+  --line: #e2e7ef;
+  --brand: #103c5e;
+  --brand-2: #17547f;
+  --gold: #b8893a;
+  --green: #1f7a5c;
+  --green-bg: #e6f4ee;
+  --amber: #9a6417;
+  --amber-bg: #fbf0dd;
+  --red: #a13b3b;
+  --red-bg: #fbe9e9;
+  --blue-bg: #e8f0f8;
+  --radius: 14px;
+  --shadow: 0 1px 2px rgba(20, 33, 58, .04), 0 6px 18px rgba(20, 33, 58, .05);
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  font-family: "Cairo", "Segoe UI", Tahoma, sans-serif;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, p { margin: 0; }
+
+button { font-family: inherit; cursor: pointer; }
+
+input, select, textarea { font-family: inherit; font-size: 14px; color: var(--ink); }
+
+svg { width: 18px; height: 18px; flex: none; }
+
+/* ---------- layout ---------- */
+.app { display: flex; min-height: 100vh; }
+
+.sidebar {
+  width: 248px;
+  flex: none;
+  background: linear-gradient(180deg, #103c5e 0%, #0c2c46 100%);
+  color: #eaf1f7;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 16px 18px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+.brand { display: flex; align-items: center; gap: 11px; padding: 0 6px 20px; }
+
+.brand-mark {
+  width: 40px; height: 40px;
+  border-radius: 11px;
+  background: rgba(212, 162, 74, .16);
+  border: 1px solid rgba(212, 162, 74, .45);
+  color: #e8bd72;
+  display: grid; place-items: center;
+}
+.brand-mark svg { width: 22px; height: 22px; }
+
+.brand-text { display: flex; flex-direction: column; line-height: 1.35; }
+.brand-text strong { font-size: 15.5px; font-weight: 700; letter-spacing: .2px; }
+.brand-text span { font-size: 11.5px; color: #9fb6cb; }
+
+.nav { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #c8d7e4;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: right;
+  transition: background .15s, color .15s;
+}
+.nav-item:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+.nav-item.active { background: rgba(255, 255, 255, .13); color: #fff; box-shadow: inset 2.5px 0 0 #d4a24a; }
+.nav-item svg { opacity: .85; }
+
+.sidebar-foot { margin-top: auto; padding: 14px 8px 0; border-top: 1px solid rgba(255, 255, 255, .1); }
+.demo-note { font-size: 11px; color: #93a9bd; line-height: 1.6; margin-bottom: 6px; }
+.link-btn {
+  background: none; border: 0; padding: 0;
+  color: #d7b276; font-size: 11.5px; font-weight: 600;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.link-btn:hover { color: #f0cf9a; }
+
+.main { flex: 1; min-width: 0; padding: 22px 26px 40px; }
+
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; margin-bottom: 20px; flex-wrap: wrap;
+}
+.topbar h1 { font-size: 21px; font-weight: 700; }
+.topbar-text p { color: var(--muted); font-size: 12.5px; margin-top: 3px; }
+.topbar-actions { display: flex; align-items: center; gap: 10px; }
+
+.today-chip {
+  font-size: 12px; color: var(--muted);
+  background: #fff; border: 1px solid var(--line);
+  padding: 7px 12px; border-radius: 9px;
+}
+
+/* ---------- buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 9px 15px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background .15s, border-color .15s, transform .05s;
+}
+.btn:hover { background: #f7f9fc; }
+.btn:active { transform: translateY(1px); }
+.btn svg { width: 16px; height: 16px; }
+
+.btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+.btn-primary:hover { background: var(--brand-2); border-color: var(--brand-2); }
+
+.btn-ghost { background: transparent; }
+.btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 8px; }
+.btn-danger { color: var(--red); border-color: #f0cfcf; background: #fff; }
+.btn-danger:hover { background: var(--red-bg); }
+
+.icon-btn {
+  width: 30px; height: 30px; padding: 0;
+  display: inline-grid; place-items: center;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: #fff; color: var(--muted);
+}
+.icon-btn:hover { color: var(--ink); background: #f7f9fc; }
+.icon-btn svg { width: 15px; height: 15px; }
+
+/* ---------- views ---------- */
+.card, .view, .dash-grid > *, .settings-grid > *, .kpi { min-width: 0; }
+.table-wrap { max-width: 100%; }
+.view { display: none; }
+.view.active { display: block; animation: fade .18s ease-out; }
+@keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.card-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 15px 18px; border-bottom: 1px solid var(--line);
+}
+.card-head h2 { font-size: 15px; font-weight: 700; }
+.card-head p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.card-body { padding: 16px 18px; }
+
+/* ---------- KPI ---------- */
+.kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+.kpi-grid-2 { grid-template-columns: repeat(2, 1fr); }
+
+.kpi {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 15px 16px;
+  box-shadow: var(--shadow);
+}
+.kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.kpi-label { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.kpi-icon {
+  width: 32px; height: 32px; border-radius: 9px;
+  display: grid; place-items: center;
+  background: var(--blue-bg); color: var(--brand);
+}
+.kpi-icon svg { width: 16px; height: 16px; }
+.kpi-value { font-size: 24px; font-weight: 800; margin-top: 8px; letter-spacing: -.4px; }
+.kpi-value small { font-size: 12.5px; font-weight: 600; color: var(--muted); margin-inline-start: 4px; }
+.kpi-foot { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+
+.dash-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px; align-items: start; }
+
+/* ---------- table ---------- */
+.table-wrap { overflow-x: auto; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead th {
+  text-align: right;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+  background: #fafbfd;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+tbody td { padding: 11px 14px; border-bottom: 1px solid #eef1f6; vertical-align: middle; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: #fafbfd; }
+td.num, th.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.nowrap, th.nowrap { white-space: nowrap; }
+.cell-main { font-weight: 600; white-space: nowrap; }
+.cell-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; white-space: nowrap; }
+.muted { color: var(--muted); }
+.strong { font-weight: 700; }
+.text-red { color: var(--red); }
+.text-green { color: var(--green); }
+
+.row-actions { display: flex; gap: 6px; justify-content: flex-end; }
+
+/* ---------- badges ---------- */
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 9px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 700; white-space: nowrap;
+}
+.badge::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .85; }
+.badge-green { background: var(--green-bg); color: var(--green); }
+.badge-amber { background: var(--amber-bg); color: var(--amber); }
+.badge-red { background: var(--red-bg); color: var(--red); }
+.badge-blue { background: var(--blue-bg); color: var(--brand); }
+.badge-gray { background: #eef1f5; color: #5b6a7d; }
+
+.type-tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--ink-2); font-weight: 600;
+}
+.type-dot { width: 7px; height: 7px; border-radius: 2px; }
+.type-tour { background: #b8893a; }
+.type-hotel { background: #2f7a8c; }
+.type-flight { background: #4b62a8; }
+
+/* ---------- filters ---------- */
+.filter-more { display: contents; }
+.filter-toggle { display: none; }
+
+.filters {
+  display: flex; flex-wrap: wrap; gap: 10px;
+  padding: 14px 18px; border-bottom: 1px solid var(--line);
+  background: #fcfdff;
+}
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.field input, .field select, .field textarea {
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  min-width: 130px;
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.field input:focus, .field select:focus, .field textarea:focus {
+  border-color: #9db9d2;
+  box-shadow: 0 0 0 3px rgba(23, 84, 127, .1);
+}
+.field.grow { flex: 1; min-width: 180px; }
+.field.grow input { width: 100%; }
+.field textarea { resize: vertical; min-height: 70px; }
+.search-field { position: relative; }
+.search-field input { padding-inline-start: 34px; }
+.search-field svg {
+  position: absolute; inset-inline-start: 10px; top: 50%; transform: translateY(-50%);
+  width: 15px; height: 15px; color: var(--muted);
+}
+
+/* ---------- dashboard extras ---------- */
+.bar-list { display: flex; flex-direction: column; gap: 13px; }
+.bar-row .bar-top { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 6px; }
+.bar-row .bar-top span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar-track { height: 7px; border-radius: 99px; background: #eef1f6; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #17547f, #2f7a8c); }
+
+.dest-list { display: flex; flex-direction: column; }
+.dest-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; padding: 10px 0; border-bottom: 1px solid #eef1f6; font-size: 13px;
+}
+.dest-row:last-child { border-bottom: 0; }
+.dest-row .count { color: var(--muted); font-size: 12px; }
+
+.empty {
+  padding: 34px 20px; text-align: center; color: var(--muted); font-size: 13px;
+}
+.empty strong { display: block; color: var(--ink); font-size: 14px; margin-bottom: 4px; }
+
+/* ---------- clients ---------- */
+.client-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; padding: 16px 18px; }
+
+.client-card {
+  border: 1px solid var(--line); border-radius: 12px; padding: 14px 15px; background: #fff;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.client-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.client-name { font-weight: 700; font-size: 14px; }
+.client-meta { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.7; }
+.avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--blue-bg); color: var(--brand);
+  font-weight: 700; font-size: 13px; flex: none;
+}
+.client-stats { display: flex; gap: 14px; border-top: 1px solid #eef1f6; padding-top: 10px; }
+.client-stat { flex: 1; }
+.client-stat span { display: block; font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+.client-stat strong { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---------- reports ---------- */
+.report-tabs { display: flex; gap: 6px; background: #eef1f6; padding: 4px; border-radius: 10px; }
+.report-tab {
+  border: 0; background: transparent; padding: 7px 16px; border-radius: 8px;
+  font-size: 12.5px; font-weight: 700; color: var(--muted);
+}
+.report-tab.active { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(20, 33, 58, .08); }
+
+.report-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+.sum-item { background: #fafbfd; border: 1px solid var(--line); border-radius: 10px; padding: 11px 13px; }
+.sum-item span { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
+.sum-item strong { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+.print-head { display: none; }
+.print-head h2 { font-size: 17px; }
+.print-head p { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+.report-foot { padding: 12px 18px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+
+tfoot td { padding: 12px 14px; font-weight: 700; background: #fafbfd; border-top: 1px solid var(--line); }
+
+/* ---------- modal ---------- */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 60;
+  background: rgba(16, 30, 48, .45);
+  display: grid; place-items: center;
+  padding: 18px;
+  backdrop-filter: blur(2px);
+}
+.modal {
+  width: min(640px, 100%);
+  max-height: 92vh;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(10, 25, 40, .3);
+  display: flex; flex-direction: column;
+  animation: pop .16s ease-out;
+}
+@keyframes pop { from { opacity: 0; transform: scale(.98) translateY(6px); } to { opacity: 1; transform: none; } }
+.modal-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.modal-head h2 { font-size: 16px; font-weight: 700; }
+.modal-body { padding: 18px 20px; overflow-y: auto; }
+.modal-foot { padding: 14px 20px; border-top: 1px solid var(--line); display: flex; gap: 10px; justify-content: flex-start; }
+
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+.form-grid .full { grid-column: 1 / -1; }
+.form-note { font-size: 11.5px; color: var(--muted); margin-top: 10px; }
+.form-error { font-size: 12px; color: var(--red); margin-top: 10px; display: none; }
+.form-error.show { display: block; }
+.summary-box {
+  grid-column: 1 / -1;
+  background: #f7f9fc; border: 1px dashed #d4dde9; border-radius: 10px;
+  padding: 11px 13px; font-size: 12.5px; display: flex; gap: 18px; flex-wrap: wrap;
+}
+.summary-box b { font-variant-numeric: tabular-nums; }
+
+/* ---------- toast ---------- */
+.toast {
+  position: fixed; inset-inline: 0; bottom: 26px; margin: auto;
+  width: fit-content; max-width: calc(100% - 32px);
+  background: #14213a; color: #fff;
+  padding: 10px 18px; border-radius: 10px;
+  font-size: 13px; font-weight: 600;
+  opacity: 0; transform: translateY(10px); pointer-events: none;
+  transition: opacity .2s, transform .2s;
+  z-index: 80;
+}
+.toast.show { opacity: 1; transform: none; }
+
+/* ---------- tabbar (mobile) ---------- */
+.tabbar { display: none; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1100px) {
+  .kpi-grid, .kpi-grid-2 { grid-template-columns: repeat(2, 1fr); }
+  .dash-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 860px) {
+  .sidebar { display: none; }
+  .main { padding: 16px 14px 92px; }
+  .tabbar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    position: fixed; bottom: 0; inset-inline: 0;
+    background: #fff; border-top: 1px solid var(--line);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    z-index: 40;
+  }
+  .tab-item {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    border: 0; background: transparent; color: #8a97a8;
+    font-size: 10px; font-weight: 700; padding: 6px 2px; border-radius: 9px;
+  }
+  .tab-item svg { width: 19px; height: 19px; }
+  .tab-item.active { color: var(--brand); background: var(--blue-bg); }
+
+  .topbar { margin-bottom: 14px; }
+  .topbar h1 { font-size: 18px; }
+  .topbar-text p { font-size: 11.5px; }
+  .today-chip { display: none; }
+  .btn-primary { padding: 9px 12px; }
+
+  .kpi { padding: 13px; }
+  .kpi-value { font-size: 19px; }
+  .kpi-label { font-size: 11.5px; }
+  .card-head { padding: 13px 14px; flex-wrap: wrap; }
+  .card-head .btn { white-space: nowrap; }
+  .filter-toggle { display: inline-flex; align-self: flex-end; }
+  .filter-more { display: none; }
+  .filter-more.open { display: contents; }
+  .hide-sm { display: none !important; }
+  .filters { padding: 12px 14px; gap: 8px; }
+  .field, .field input, .field select { min-width: 0; }
+  .field { flex: 1 1 45%; }
+  .field.grow { flex: 1 1 100%; }
+  .form-grid { grid-template-columns: 1fr; }
+  .client-grid { grid-template-columns: 1fr; padding: 14px; }
+  .report-summary { grid-template-columns: 1fr 1fr; padding: 14px; gap: 10px; }
+  table { font-size: 11.6px; }
+  thead th, tbody td { padding: 8px 7px; }
+  .cell-main { font-size: 12px; }
+  .cell-sub { font-size: 10.5px; }
+  .badge { font-size: 10.5px; padding: 2px 7px; }
+  .modal { max-height: 94vh; }
+  .modal-foot .btn { flex: 1; }
+  .settings-grid { grid-template-columns: 1fr; }
+  .set-form { grid-template-columns: 1fr; }
+  .login-card { padding: 22px 18px 18px; }
+}
+
+
+/* ---------- auth ---------- */
+[hidden] { display: none !important; }
+
+.login-screen {
+  position: fixed; inset: 0; z-index: 100;
+  display: grid; place-items: center; padding: 20px;
+  background: radial-gradient(1200px 600px at 80% -10%, #1b5479 0%, #0e3250 45%, #092436 100%);
+}
+body[data-auth="in"] .login-screen { display: none; }
+body[data-auth="out"] .app { display: none; }
+
+.login-card {
+  width: min(400px, 100%);
+  background: #fff;
+  border-radius: 18px;
+  padding: 26px 24px 22px;
+  box-shadow: 0 24px 60px rgba(4, 18, 30, .45);
+}
+.login-brand { display: flex; align-items: center; gap: 11px; margin-bottom: 20px; }
+.login-brand .brand-mark { background: #eef4fa; border-color: #dbe6f1; color: var(--brand); }
+.login-brand strong { display: block; font-size: 15px; }
+.login-brand span { font-size: 11.5px; color: var(--muted); }
+.login-card h2 { font-size: 19px; font-weight: 800; }
+.login-sub { font-size: 12.5px; color: var(--muted); margin: 5px 0 18px; line-height: 1.7; }
+.login-form { display: flex; flex-direction: column; gap: 12px; }
+.login-form .field input { width: 100%; padding: 10px 12px; }
+.login-btn { width: 100%; padding: 11px; margin-top: 2px; font-size: 14px; }
+.login-hint { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 7px; }
+.login-hint > span { font-size: 11px; color: var(--muted); font-weight: 700; }
+.chip {
+  border: 1px solid var(--line); background: #f7f9fc; border-radius: 8px;
+  padding: 7px 10px; font-size: 11.5px; color: var(--ink-2); font-weight: 600; text-align: right;
+}
+.chip:hover { background: #eef3f9; border-color: #d5e0ec; }
+
+.user-chip { display: flex; align-items: center; gap: 9px; padding: 8px; border-radius: 10px; background: rgba(255, 255, 255, .07); margin-bottom: 10px; }
+.user-avatar { width: 32px; height: 32px; border-radius: 50%; background: rgba(212, 162, 74, .22); color: #e8bd72; display: grid; place-items: center; font-weight: 700; font-size: 12px; flex: none; }
+.user-meta { display: flex; flex-direction: column; line-height: 1.35; flex: 1; min-width: 0; }
+.user-meta strong { font-size: 12.5px; color: #fff; font-weight: 600; }
+.user-meta span { font-size: 10.5px; color: #9fb6cb; }
+.logout-btn { border: 0; background: transparent; color: #9fb6cb; padding: 5px; border-radius: 6px; display: grid; place-items: center; }
+.logout-btn:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+.logout-btn svg { width: 16px; height: 16px; }
+
+
+input[type="number"], input[type="tel"], input[type="email"], input[dir="ltr"] { text-align: right; }
+
+/* ---------- login: link to public booking ---------- */
+.login-public {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 16px; padding: 10px 12px;
+  background: #f7f9fc; border: 1px solid var(--line); border-radius: 10px;
+  font-size: 12px; color: var(--muted);
+}
+.login-public .btn { text-decoration: none; color: var(--brand); border-color: #cfdbe7; font-weight: 700; }
+.login-public .btn:hover { background: #eef3f9; }
+
+/* ---------- settings ---------- */
+.settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 0; border-bottom: 1px solid #eef1f6; font-size: 13px; }
+.set-row:last-child { border-bottom: 0; }
+.set-row .set-label { color: var(--muted); font-size: 12.5px; }
+.set-row .set-value { font-weight: 600; }
+.note-box { background: #f7f9fc; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 12.5px; color: var(--ink-2); line-height: 1.85; }
+.note-box strong { color: var(--ink); }
+.btn-row { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 14px; }
+.set-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; }
+.set-form .full { grid-column: 1 / -1; }
+
+/* ---------- support ---------- */
+.support-wrap { max-width: 720px; }
+.support-head { display: flex; gap: 14px; align-items: flex-start; padding: 20px 20px 6px; }
+.support-icon { width: 44px; height: 44px; border-radius: 12px; background: var(--blue-bg); color: var(--brand); display: grid; place-items: center; flex: none; }
+.support-icon svg { width: 22px; height: 22px; }
+.support-head h2 { font-size: 16px; font-weight: 800; }
+.support-head p { font-size: 12.5px; color: var(--muted); margin-top: 4px; line-height: 1.8; }
+.support-list { display: flex; flex-direction: column; gap: 10px; padding: 16px 20px 20px; }
+.support-action {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 15px; border: 1px solid var(--line); border-radius: 12px;
+  text-decoration: none; color: var(--ink); background: #fff;
+  transition: border-color .15s, background .15s;
+}
+.support-action:hover { border-color: #c9d8e6; background: #fafcff; }
+.support-action .sa-icon { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; flex: none; }
+.support-action .sa-icon svg { width: 19px; height: 19px; }
+.sa-wa { background: #e7f6ee; color: #1f7a5c; }
+.sa-mail { background: #eef1f8; color: #3f548f; }
+.sa-phone { background: #fbf3e4; color: #8a6320; }
+.support-action .sa-text { display: flex; flex-direction: column; line-height: 1.5; flex: 1; }
+.support-action .sa-text strong { font-size: 13.5px; }
+.support-action .sa-text span { font-size: 12px; color: var(--muted); direction: ltr; text-align: right; }
+.support-action .sa-go { color: var(--muted); font-size: 12px; font-weight: 700; }
+.support-foot { padding: 14px 20px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); line-height: 1.8; }
+
+/* ---------- mobile more-menu ---------- */
+.more-list { display: flex; flex-direction: column; gap: 8px; }
+.more-item {
+  display: flex; align-items: center; gap: 11px; width: 100%;
+  padding: 13px 14px; border: 1px solid var(--line); border-radius: 11px;
+  background: #fff; font-size: 13.5px; font-weight: 600; color: var(--ink); text-align: right;
+}
+.more-item:hover { background: #f7f9fc; }
+.more-item svg { width: 18px; height: 18px; color: var(--brand); }
+
+
+/* ---------- brand logo & loading skeletons ---------- */
+.brand-logo { width: 40px; height: 40px; border-radius: 11px; flex: none; display: block; }
+
+.skeleton-card {
+  background: #fff; border: 1px solid var(--line); border-radius: 16px;
+  padding: 18px 16px; display: flex; flex-direction: column; gap: 12px; min-height: 232px;
+}
+.sk-line {
+  height: 12px; border-radius: 6px;
+  background: linear-gradient(90deg, #eef1f6 25%, #f7f9fc 37%, #eef1f6 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.5s ease infinite;
+}
+.sk-line.w40 { width: 40%; }
+.sk-line.w50 { width: 50%; }
+.sk-line.w60 { width: 60%; }
+.sk-line.w70 { width: 70%; }
+@keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+
+/* ---------- public booking page ---------- */
+body.pub { background: #f4f6f9; }
+
+.pub-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 14px 22px;
+  background: linear-gradient(180deg, #103c5e, #0d3350);
+  color: #fff;
+}
+.pub-brand { display: flex; align-items: center; gap: 11px; }
+.pub-brand .brand-mark { background: rgba(212, 162, 74, .16); border-color: rgba(212, 162, 74, .45); color: #e8bd72; }
+.pub-brand strong { display: block; font-size: 15px; }
+.pub-brand span { font-size: 11.5px; color: #a8bed1; }
+.pub-login { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .22); color: #fff; }
+.pub-login:hover { background: rgba(255, 255, 255, .18); }
+
+.pub-main { max-width: 1120px; margin: 0 auto; padding: 22px 20px 60px; }
+
+.pub-hero {
+  background: linear-gradient(135deg, #123f63 0%, #0c2b44 100%);
+  color: #fff;
+  border-radius: 18px;
+  padding: 26px 24px;
+  box-shadow: 0 10px 30px rgba(16, 60, 94, .18);
+}
+.pub-hero h1 { font-size: 24px; font-weight: 800; letter-spacing: -.3px; }
+.pub-hero p { font-size: 13.5px; color: #c3d5e3; margin-top: 8px; line-height: 1.9; max-width: 640px; }
+.pub-hero-facts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.pub-hero-facts span {
+  font-size: 11.5px; font-weight: 600; color: #e6eef5;
+  background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .16);
+  padding: 6px 12px; border-radius: 999px;
+}
+.pub-hero-facts b { color: #e8bd72; }
+
+.pub-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 26px 2px 14px; flex-wrap: wrap; }
+.pub-section-head h2 { font-size: 17px; font-weight: 800; }
+.pub-section-head p { font-size: 12.5px; color: var(--muted); }
+
+.trips-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+
+.trip-card {
+  background: #fff; border: 1px solid var(--line); border-radius: 16px;
+  padding: 16px 16px 14px; display: flex; flex-direction: column; gap: 10px;
+  box-shadow: var(--shadow);
+  transition: border-color .15s, transform .12s;
+}
+.trip-card:hover { border-color: #cfdbe7; }
+.trip-card { padding: 0; overflow: hidden; }
+.trip-img { display: block; width: 100%; height: 168px; object-fit: cover; background: #dfe7ef; }
+.trip-body { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; flex: 1; }
+.trip-card.sold-out { opacity: .62; }
+.trip-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.trip-title { font-size: 17px; font-weight: 800; letter-spacing: -.2px; }
+.trip-summary { font-size: 12.5px; color: var(--muted); line-height: 1.8; min-height: 22px; }
+.trip-meta { list-style: none; margin: 0; padding: 10px 0 0; border-top: 1px dashed #e6ebf2; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.trip-meta li { display: flex; flex-direction: column; gap: 3px; }
+.trip-meta span { font-size: 10.5px; color: var(--muted); }
+.trip-meta strong { font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.trip-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 10px; border-top: 1px solid #eef1f6; }
+.trip-price { display: flex; flex-direction: column; line-height: 1.3; }
+.trip-price strong { font-size: 16px; font-weight: 800; color: var(--brand); font-variant-numeric: tabular-nums; }
+.trip-price span { font-size: 10.5px; color: var(--muted); }
+.trip-foot .btn { padding: 9px 16px; }
+
+.pub-foot { text-align: center; color: var(--muted); font-size: 11.5px; margin-top: 34px; }
+
+/* customer account & passport */
+.pub-actions { display: flex; gap: 8px; align-items: center; }
+.pub-actions .btn { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.22); color: #fff; }
+.pub-actions .btn:hover { background: rgba(255,255,255,.18); }
+
+.branch-choice { display: flex; gap: 10px; flex-wrap: wrap; }
+.radio-pill {
+  display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600;
+  border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; background: #fff; cursor: pointer;
+}
+.radio-pill:has(input:checked) { border-color: #9db9d2; background: #f2f7fc; color: var(--brand); }
+.passport-preview { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+.passport-preview img { width: 96px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+
+.auth-switch { display: flex; gap: 6px; background: #eef1f6; padding: 4px; border-radius: 10px; margin-bottom: 14px; }
+.auth-switch button { flex: 1; border: 0; background: transparent; padding: 8px; border-radius: 8px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.auth-switch button.active { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(20,33,58,.08); }
+
+.acc-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.acc-head strong { display: block; font-size: 15px; }
+.acc-head span { font-size: 12px; color: var(--muted); }
+.acc-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 0; }
+.acc-rows div { display: flex; flex-direction: column; gap: 3px; }
+.acc-rows span { font-size: 11px; color: var(--muted); }
+.acc-rows b { font-size: 13px; }
+.acc-title { font-size: 13.5px; font-weight: 800; margin: 6px 0 8px; }
+.acc-booking { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; }
+.acc-booking strong { display: block; font-size: 13px; }
+.acc-booking span { font-size: 11.5px; color: var(--muted); }
+.pay-box { background: #fffaf0; border: 1px solid #f2e3c6; border-radius: 10px; padding: 12px 14px; margin-top: 12px; font-size: 12.5px; }
+.pay-box strong { display: block; font-size: 13px; margin-bottom: 4px; }
+.pay-box p { margin: 0 0 4px; }
+.pay-box span { color: var(--muted); font-size: 11.5px; line-height: 1.7; }
+
+/* booking sheet */
+.book-trip {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: #f6f9fc; border: 1px solid var(--line); border-radius: 12px;
+  padding: 12px 14px; margin-bottom: 16px;
+}
+.book-trip strong { display: block; font-size: 14px; }
+.book-trip span { font-size: 11.5px; color: var(--muted); }
+.book-trip-price { text-align: center; }
+.book-trip-price strong { font-size: 15px; color: var(--brand); }
+.book-total {
+  grid-column: 1 / -1;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  background: var(--blue-bg); border-radius: 10px; padding: 10px 13px;
+  font-size: 12.5px;
+}
+.book-total strong { font-size: 15px; color: var(--brand); font-variant-numeric: tabular-nums; }
+.book-note { font-size: 11.5px; color: var(--muted); line-height: 1.8; margin-top: 14px; }
+
+.book-success { text-align: center; padding: 6px 0 4px; }
+.success-icon {
+  width: 54px; height: 54px; margin: 0 auto 12px; border-radius: 50%;
+  background: var(--green-bg); color: var(--green); display: grid; place-items: center;
+}
+.success-icon svg { width: 26px; height: 26px; }
+.book-success h3 { font-size: 17px; font-weight: 800; }
+.book-success > p { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.book-success > p strong { color: var(--ink); font-size: 15px; }
+.success-box {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  background: #f7f9fc; border: 1px solid var(--line); border-radius: 12px;
+  padding: 13px; margin: 14px 0; text-align: right;
+}
+.success-box div { display: flex; flex-direction: column; gap: 2px; }
+.success-box span { font-size: 10.5px; color: var(--muted); }
+.success-box strong { font-size: 13px; font-variant-numeric: tabular-nums; }
+.success-note { font-size: 12.5px; color: var(--ink-2); line-height: 1.9; background: #fffaf0; border: 1px solid #f2e3c6; border-radius: 10px; padding: 11px 13px; }
+
+.pub-modal { width: min(520px, 100%); }
+
+@media (max-width: 860px) {
+  .pub-top { padding: 12px 14px; }
+  .pub-main { padding: 14px 12px 44px; }
+  .pub-hero { padding: 20px 16px; border-radius: 14px; }
+  .pub-hero h1 { font-size: 19px; }
+  .pub-hero p { font-size: 12.5px; }
+  .trips-grid { grid-template-columns: 1fr; gap: 12px; }
+  .trip-card { border-radius: 14px; }
+  .pub-modal { max-height: 94vh; }
+  .pub-modal .modal-foot .btn { flex: 1; }
+}
+
+/* ---------- print ---------- */
+@media print {
+  @page { size: A4 portrait; margin: 10mm; }
+  body { background: #fff; font-size: 11px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .sidebar, .topbar, .tabbar, .filters, .report-tabs, .no-print, .toast, .modal-backdrop, .login-screen { display: none !important; }
+  .main { padding: 0; }
+  .view { display: none !important; }
+  .view.active { display: block !important; }
+  .card { border: 0; box-shadow: none; border-radius: 0; }
+  .card-head { padding: 0 0 10px; border-bottom: 1.5px solid #333; }
+  .print-head { display: block; margin-bottom: 12px; }
+  .report-summary { padding: 10px 0; border-bottom: 1px solid #ccc; grid-template-columns: repeat(4, 1fr) !important; gap: 8px; }
+  .sum-item { background: #fff; border: 0; padding: 0; }
+  .sum-item strong { font-size: 12.5px; }
+  table { font-size: 8.6px; width: 100%; }
+  thead th, tbody td, tfoot td { padding: 4px 4px; white-space: normal; }
+  thead th { background: #f0f0f0 !important; color: #000; }
+  .cell-main, .cell-sub { white-space: normal; }
+  tbody td { border-bottom: 1px solid #ddd; }
+  .badge { border: 1px solid #999; background: #fff !important; color: #000 !important; }
+  .badge::before { display: none; }
+  .row-actions, .report-foot .btn { display: none; }
+  .report-foot { border-top: 1px solid #ccc; }
+  a { color: #000; text-decoration: none; }
+}
+
+/* ===== حساب العميل والحجز (Supabase) ===== */
+.auth-tabs{display:flex;gap:6px;background:#eef3f7;border-radius:12px;padding:4px;margin:0 0 14px}
+.auth-tabs button{flex:1;border:0;background:transparent;padding:9px 6px;border-radius:9px;font-family:inherit;font-size:12.5px;font-weight:700;color:#456;cursor:pointer}
+.auth-tabs button.active{background:#fff;color:#103c5e;box-shadow:0 2px 6px rgba(16,60,94,.12)}
+.btn-google{width:100%;display:flex;align-items:center;justify-content:center;gap:9px;background:#fff;border:1.5px solid #dbe4ec;color:#1b2b3a;font-weight:700;padding:12px;border-radius:12px}
+.btn-google:hover{background:#f7fafc}
+.auth-hint{font-size:12px;color:#6b7d8d;margin:10px 2px 0;line-height:1.6}
+.pay-card{background:#f6fafc;border:1px solid #dbe7ef;border-radius:14px;padding:13px 14px}
+.pay-card-head{font-weight:800;color:#103c5e;font-size:13.5px;margin-bottom:9px}
+.pay-num{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #e2ebf2;border-radius:10px;padding:8px 10px;margin-bottom:7px;font-size:12.5px}
+.pay-num span{color:#6b7d8d}
+.pay-num b{font-size:14px;color:#0f2f4a;letter-spacing:.3px}
+.pay-num .btn{margin-inline-start:auto}
+.pay-line{font-size:12.5px;color:#3d5568;margin:0 0 8px;line-height:1.7}
+.pay-steps{margin:8px 0 0;padding-inline-start:18px;font-size:12.5px;color:#3d5568;line-height:1.9}
+.pay-steps li{margin-bottom:2px}
+.acc-pay{display:inline-block;margin-top:5px;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px}
+.acc-pay-unpaid{background:#fdecec;color:#b3261e}
+.acc-pay-proof{background:#fff4e0;color:#9a6400}
+.acc-pay-paid{background:#e8f6ee;color:#1a7f4b}
+
+/* ===== ملف الحجز للطباعة / PDF ===== */
+#printSheet{display:none}
+.print-doc{background:#fff;color:#0f2233;padding:8mm;font-family:'Cairo',Tahoma,Arial,sans-serif}
+.print-doc-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #103c5e;padding-bottom:8px;margin-bottom:12px}
+.print-doc-head strong{display:block;font-size:18px;color:#103c5e}
+.print-doc-head span{font-size:12px;color:#5a7286}
+.print-doc-ref{font-size:15px;font-weight:800;color:#103c5e}
+.print-table{width:100%;border-collapse:collapse;font-size:12px}
+.print-table th{width:32%;text-align:right;padding:6px 8px;background:#f2f6f9;border:1px solid #dbe6ee;font-weight:700;color:#274a63}
+.print-table td{padding:6px 8px;border:1px solid #dbe6ee;color:#12283a}
+.print-doc-foot{margin-top:12px;font-size:10.5px;color:#6b7d8d;text-align:center}
+@media print{
+  body.printing-sheet > *:not(#printSheet){display:none !important}
+  body.printing-sheet #printSheet{display:block !important}
+}
+
+/* ===== شاشة الرحلات ===== */
+.view-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.view-head h2{font-size:19px;color:#103c5e}
+.view-head p{font-size:12.5px;color:#6b7d8d;margin-top:3px}
+.trip-cell{display:flex;align-items:center;gap:9px}
+.trip-cell img{width:56px;height:40px;object-fit:cover;border-radius:7px;border:1px solid var(--line,#dbe6ee)}
+.trip-noimg{width:56px;height:40px;border-radius:7px;background:#eef3f7;display:inline-block}
+@media (max-width:640px){
+  .view-head .btn{width:100%}
+}
+</style>
 </head>
 <body data-view="dashboard" data-auth="out">
 
@@ -71,6 +894,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="9" cy="8" r="3.4"/><path d="M2.5 20c.7-3.4 3.3-5.4 6.5-5.4S14.8 16.6 15.5 20"/><path d="M16.5 5.5a3.2 3.2 0 010 6M18 20c-.2-1.6-.6-3-1.4-4.1 2.6.2 4.4 1.9 4.9 4.1"/></svg>
         <span>العملاء</span>
       </button>
+      <button class="nav-item" data-view="trips">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 19l6-14 4 8 3-5 5 11z"/></svg>
+        <span>الرحلات</span>
+      </button>
       <button class="nav-item" data-view="payments">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2.5" y="6" width="19" height="12.5" rx="2.5"/><path d="M2.5 10.5h19"/><path d="M6 14.5h4"/></svg>
         <span>المدفوعات</span>
@@ -125,6 +952,7 @@
     <section class="view" id="view-payments" aria-label="المدفوعات"></section>
     <section class="view" id="view-reports" aria-label="التقارير"></section>
     <section class="view" id="view-support" aria-label="الدعم"></section>
+    <section class="view" id="view-trips" aria-label="الرحلات"></section>
     <section class="view" id="view-settings" aria-label="الإعدادات"></section>
   </main>
 
@@ -167,7 +995,2293 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/trips.js"></script>
-<script src="assets/app.js"></script>
+<script>/* إعدادات الاتصال بـ Supabase — المفتاح ده عام (publishable) وآمن في المتصفح مع قواعد الحماية */
+window.SB_CONFIG = {
+  url: 'https://acdwyqvrrekyaqknxsgh.supabase.co',
+  anon: 'sb_publishable_ZiGQEkNLlHUqfDhmIBGuoA_Y-h1-879'
+};
+</script>
+<script>'use strict';
+
+/* =========================================================
+   عميل Supabase صغير (بدون مكتبات) — يستخدم في واجهة العميل ولوحة المكتب
+   ========================================================= */
+(function () {
+  const CFG = window.SB_CONFIG || {};
+  const BASE = String(CFG.url || '').replace(/\/$/, '');
+  const KEY = CFG.anon || '';
+  const SKEY = 'td.session.v1';
+
+  let session = null;
+  const listeners = [];
+
+  function configured() { return !!(BASE && KEY); }
+
+  function readSession() {
+    try {
+      const raw = localStorage.getItem(SKEY);
+      if (!raw) return null;
+      const s = JSON.parse(raw);
+      return s && s.access_token ? s : null;
+    } catch (e) { return null; }
+  }
+
+  function writeSession(s) {
+    session = s;
+    try {
+      if (s) localStorage.setItem(SKEY, JSON.stringify(s));
+      else localStorage.removeItem(SKEY);
+    } catch (e) { /* private mode */ }
+    listeners.forEach((f) => { try { f(session); } catch (e) { /* ignore */ } });
+  }
+
+  function adopt(tok) {
+    if (!tok || !tok.access_token) return null;
+    return {
+      access_token: tok.access_token,
+      refresh_token: tok.refresh_token || null,
+      expires_at: Date.now() + (Number(tok.expires_in) || 3600) * 1000,
+      user: tok.user || null
+    };
+  }
+
+  async function call(path, opts) {
+    opts = opts || {};
+    const headers = Object.assign({ apikey: KEY }, opts.headers || {});
+    if (opts.json !== false && opts.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+    const r = await fetch(BASE + path, { method: opts.method || 'GET', headers, body: opts.body });
+    const txt = await r.text();
+    let data = null;
+    if (txt) { try { data = JSON.parse(txt); } catch (e) { data = { raw: txt }; } }
+    if (!r.ok) {
+      const msg = (data && (data.msg || data.message || data.error_description || data.error)) || ('HTTP ' + r.status);
+      const err = new Error(msg);
+      err.status = r.status;
+      err.data = data;
+      throw err;
+    }
+    return data;
+  }
+
+  async function auth(path, body) {
+    return call(path, { method: 'POST', body: JSON.stringify(body || {}) });
+  }
+
+  /* ---------- session ---------- */
+  async function ensureSession() {
+    if (!session) session = readSession();
+    if (!session) return null;
+    if (session.expires_at && session.expires_at - 60000 < Date.now() && session.refresh_token) {
+      try {
+        const tok = await auth('/auth/v1/token?grant_type=refresh_token', { refresh_token: session.refresh_token });
+        const next = adopt(tok);
+        if (next) { next.user = next.user || session.user; writeSession(next); return next; }
+      } catch (e) {
+        writeSession(null);
+        return null;
+      }
+    }
+    return session;
+  }
+
+  /* الرجوع من جوجل: التوكن بييجي في الهاش */
+  function absorbRedirect() {
+    if (!location.hash || location.hash.length < 3) return null;
+    const p = new URLSearchParams(location.hash.slice(1));
+    if (!p.get('access_token')) return null;
+    const s = adopt({
+      access_token: p.get('access_token'),
+      refresh_token: p.get('refresh_token'),
+      expires_in: p.get('expires_in')
+    });
+    if (s) {
+      writeSession(s);
+      history.replaceState(null, '', location.pathname + location.search);
+      return s;
+    }
+    return null;
+  }
+
+  /* ---------- auth api ---------- */
+  const authApi = {
+    configured,
+    session: () => session,
+    async init() {
+      absorbRedirect();
+      session = readSession();
+      if (session && (!session.user || !session.user.id)) {
+        try {
+          const u = await call('/auth/v1/user', { headers: { Authorization: 'Bearer ' + session.access_token } });
+          if (u && u.id) { session.user = u; writeSession(session); }
+        } catch (e) { /* ignore */ }
+      }
+      return session;
+    },
+    onChange(fn) { listeners.push(fn); },
+    async signUp(email, password, meta) {
+      const tok = await auth('/auth/v1/signup', { email, password, data: meta || {} });
+      if (!tok || !tok.access_token) throw new Error('تعذر إنشاء الحساب — جرّب تسجيل الدخول.');
+      const s = adopt(tok);
+      writeSession(s);
+      return s;
+    },
+    async signIn(email, password) {
+      const tok = await auth('/auth/v1/token?grant_type=password', { email, password });
+      const s = adopt(tok);
+      writeSession(s);
+      return s;
+    },
+    async signOut() {
+      const s = session || readSession();
+      writeSession(null);
+      if (s) { try { await call('/auth/v1/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + s.access_token } }); } catch (e) { /* ignore */ } }
+    },
+    google(redirectTo) {
+      const back = redirectTo || (location.origin + location.pathname + location.search);
+      location.href = BASE + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(back);
+    },
+    async refreshUser() {
+      const s = await ensureSession();
+      if (!s) return null;
+      const u = await call('/auth/v1/user', { headers: { Authorization: 'Bearer ' + s.access_token } });
+      s.user = u; writeSession(s);
+      return u;
+    }
+  };
+
+  /* ---------- data ---------- */
+  async function rest(path, opts) {
+    const s = await ensureSession();
+    opts = opts || {};
+    const headers = Object.assign({}, opts.headers || {});
+    if (s) headers.Authorization = 'Bearer ' + s.access_token;
+    return call('/rest/v1/' + path, Object.assign({}, opts, { headers }));
+  }
+
+  const db = {
+    select: (table, qs) => rest(table + '?' + (qs || 'select=*')),
+    insert(table, row) {
+      return rest(table, { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(row) });
+    },
+    update(table, qs, patch) {
+      return rest(table + '?' + qs, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify(patch) });
+    },
+    remove(table, qs) {
+      return rest(table + '?' + qs, { method: 'DELETE', headers: { Prefer: 'return=representation' } });
+    },
+    upsert(table, rows, onConflict) {
+      const qs = onConflict ? '?on_conflict=' + onConflict : '';
+      return rest(table + qs, {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+        body: JSON.stringify(rows)
+      });
+    }
+  };
+
+  /* ---------- storage ---------- */
+  const storage = {
+    async upload(bucket, path, blob, contentType) {
+      const s = await ensureSession();
+      if (!s) throw new Error('لازم تسجل دخول الأول.');
+      const r = await fetch(BASE + '/storage/v1/object/' + bucket + '/' + path, {
+        method: 'POST',
+        headers: {
+          apikey: KEY,
+          Authorization: 'Bearer ' + s.access_token,
+          'Content-Type': contentType || blob.type || 'application/octet-stream',
+          'x-upsert': 'true'
+        },
+        body: blob
+      });
+      if (!r.ok) {
+        const t = await r.text();
+        throw new Error('رفع الصورة فشل: ' + t.slice(0, 120));
+      }
+      return path;
+    },
+    async signedUrl(bucket, path, expires) {
+      const d = await rest('/storage/v1/object/sign/' + bucket + '/' + encodeURI(path), {
+        method: 'POST',
+        body: JSON.stringify({ expiresIn: expires || 3600 })
+      });
+      const raw = d && (d.signedURL || d.signedUrl);
+      return raw ? BASE + '/storage/v1' + raw : '';
+    },
+    publicUrl(bucket, path) {
+      return BASE + '/storage/v1/object/public/' + bucket + '/' + encodeURI(path);
+    }
+  };
+
+  function phoneToEmail(phone) {
+    const digits = String(phone || '').replace(/[^\d]/g, '');
+    return 'p' + digits + '@example.org';
+  }
+  function phoneDigits(phone) { return String(phone || '').replace(/[^\d]/g, ''); }
+
+  window.SB = { auth: authApi, db, storage, phoneToEmail, phoneDigits, configured, _call: call };
+})();
+</script>
+<script>/* بيانات الرحلات المتاحة — مشتركة بين واجهة العميل ولوحة المكتب */
+window.TRIPS_SEED = [
+  { id: 't1', image: 'assets/img/sharm-fb1267ce.webp', destination: 'شرم الشيخ', type: 'tour', departDate: '2027-01-05', nights: 5, pricePerPerson: 8500, seats: 12, summary: 'منتجع 5 نجوم — إفطار وعشاء — رحلة بحرية' },
+  { id: 't2', image: 'assets/img/hurghada-cc90af9b.webp', destination: 'الغردقة', type: 'hotel', departDate: '2027-01-12', nights: 4, pricePerPerson: 6200, seats: 8, summary: 'فندق على البحر — إفطار وعشاء' },
+  { id: 't3', image: 'assets/img/istanbul-3cb2870f.webp', destination: 'إسطنبول', type: 'flight', departDate: '2027-02-03', nights: 7, pricePerPerson: 18500, seats: 6, summary: 'تذاكر طيران وفندق في تقسيم' },
+  { id: 't4', image: 'assets/img/umrah-85fef295.webp', destination: 'العمرة — مكة والمدينة', type: 'tour', departDate: '2027-01-20', nights: 7, pricePerPerson: 32000, seats: 10, summary: 'باقة عمرة — فندق قريب من الحرم' },
+  { id: 't5', image: 'assets/img/luxor-2356d8e9.webp', destination: 'الأقصر وأسوان', type: 'tour', departDate: '2027-02-14', nights: 4, pricePerPerson: 9000, seats: 15, summary: 'برنامج سياحي — مرشد — زيارات أثرية' },
+  { id: 't6', image: 'assets/img/dubai-4de5bbb8.webp', destination: 'دبي', type: 'flight', departDate: '2027-03-01', nights: 6, pricePerPerson: 21500, seats: 5, summary: 'طيران وفندق 4 نجوم' }
+];
+</script>
+<script>'use strict';
+
+/* =========================================================
+   مكتب الرحلات — نظام إدارة الحجوزات (نسخة تجريبية)
+   البيانات محفوظة محليًا في المتصفح (localStorage)
+   ========================================================= */
+
+const KEY = 'traveldesk.v1';
+
+const TYPES = { tour: 'رحلة سياحية', hotel: 'حجز فندق', flight: 'طيران' };
+const TYPE_CLASS = { tour: 'type-tour', hotel: 'type-hotel', flight: 'type-flight' };
+const STATUS = { new: 'جديد', confirmed: 'مؤكد', completed: 'مكتمل', cancelled: 'ملغي' };
+const STATUS_CLASS = { new: 'badge-blue', confirmed: 'badge-green', completed: 'badge-gray', cancelled: 'badge-red' };
+const PAY_LABEL = { paid: 'مدفوع', partial: 'متبقي', deferred: 'مؤجل' };
+const PAY_CLASS = { paid: 'badge-green', partial: 'badge-amber', deferred: 'badge-red' };
+const METHODS = ['كاش', 'تحويل بنكي', 'فودافون كاش', 'إنستاباي'];
+
+const VIEW_META = {
+  dashboard: ['لوحة التحكم', 'نظرة سريعة على الحركة والحجوزات'],
+  bookings: ['الحجوزات', 'كل الحجوزات مع حالة الدفع والتفاصيل'],
+  clients: ['العملاء', 'بيانات العملاء وإجمالي المتبقي على كل عميل'],
+  payments: ['المدفوعات', 'كل الدفعات المسجلة على الحجوزات'],
+  reports: ['التقارير', 'تقارير جاهزة للطباعة'],
+  trips: ['الرحلات', 'الرحلات المعروضة على صفحة العميل'],
+  support: ['الدعم', 'التواصل مع الدعم الفني'],
+  settings: ['الإعدادات', 'الحساب والنسخ الاحتياطي وبيانات الدعم']
+};
+
+const filters = {
+  bookings: { q: '', type: '', status: '', pay: '', dest: '', from: '', to: '' },
+  clients: { q: '' },
+  payments: { from: '', to: '', method: '' },
+  reports: { kind: 'bookings', from: '', to: '', pay: '', type: '' }
+};
+
+let state = loadState();
+let currentView = 'dashboard';
+
+/* ---------------- helpers ---------------- */
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+const uid = (p) => p + '-' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
+const moneyFmt = new Intl.NumberFormat('en-US');
+const money = (n) => moneyFmt.format(Math.round(Number(n) || 0)) + ' ج.م';
+const num = (n) => moneyFmt.format(Math.round(Number(n) || 0));
+
+function todayISO() {
+  const d = new Date();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return d.getFullYear() + '-' + m + '-' + day;
+}
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const [y, m, d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+function monthStartISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function clientById(id) { return state.clients.find((c) => c.id === id); }
+function clientName(id) { const c = clientById(id); return c ? c.name : '—'; }
+function paymentsFor(bookingId) { return state.payments.filter((p) => p.bookingId === bookingId); }
+function paidFor(bookingId) { return paymentsFor(bookingId).reduce((s, p) => s + Number(p.amount || 0), 0); }
+function payState(b) {
+  const paid = paidFor(b.id);
+  const total = Number(b.total) || 0;
+  const remaining = Math.max(total - paid, 0);
+  const st = paid >= total && total > 0 ? 'paid' : (paid > 0 || b.source === 'website') ? 'partial' : 'deferred';
+  return { paid, total, remaining, state: st };
+}
+function activeBookings() { return state.bookings.filter((b) => b.status !== 'cancelled'); }
+function sum(arr, fn) { return arr.reduce((s, x) => s + Number(fn(x) || 0), 0); }
+
+/* ---------------- storage ---------------- */
+function normalize(st) {
+  st.clients = Array.isArray(st.clients) ? st.clients : [];
+  st.bookings = Array.isArray(st.bookings) ? st.bookings : [];
+  st.payments = Array.isArray(st.payments) ? st.payments : [];
+  st.trips = Array.isArray(st.trips) && st.trips.length ? st.trips : (window.TRIPS_SEED || []).slice();
+  st.accounts = Array.isArray(st.accounts) ? st.accounts : [];
+  st.meta = Object.assign({ lastBackup: null }, st.meta || {});
+  st.settings = Object.assign({
+    supportWhatsapp: '201016311869',
+    supportPhone: '01016311869',
+    supportEmail: 'es12233566@gmail.com',
+    payment: { vodafone: '01027003721', instapay: 'abdoessam780@instapay', branchNote: 'هتدفع في الفرع عند وصولك.' }
+  }, st.settings || {});
+  st.settings.payment = Object.assign({ vodafone: '01027003721', instapay: 'abdoessam780@instapay', branchNote: 'هتدفع في الفرع عند وصولك.' }, st.settings.payment || {});
+  return st;
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.clients) && Array.isArray(parsed.bookings)) return normalize(parsed);
+    }
+  } catch (e) { /* ignore corrupt data */ }
+  const seeded = seed();
+  try { localStorage.setItem(KEY, JSON.stringify(seeded)); } catch (e) { /* private mode */ }
+  return seeded;
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+}
+
+/* ---------------- seed data ---------------- */
+function seed() {
+  const clients = [
+    { id: 'c1', name: 'أحمد محمود عبد الرحمن', phone: '01012345678', email: 'ahmed.mahmoud@example.com', notes: 'عميل دائم — يفضل فنادق 5 نجوم', createdAt: '2025-11-02' },
+    { id: 'c2', name: 'منى سيد إبراهيم', phone: '01123456789', email: 'mona.sayed@example.com', notes: 'بتحجز لرحلات عمل', createdAt: '2026-01-14' },
+    { id: 'c3', name: 'مصطفى كمال الدين', phone: '01234567891', email: '', notes: '', createdAt: '2026-02-20' },
+    { id: 'c4', name: 'هالة فؤاد', phone: '01098765432', email: 'hala.fouad@example.com', notes: 'رحلات عائلية — 6 أفراد', createdAt: '2026-03-08' },
+    { id: 'c5', name: 'يوسف الشريف', phone: '01145678901', email: 'youssef.sherif@example.com', notes: 'طلب عمرة', createdAt: '2026-04-19' },
+    { id: 'c6', name: 'سارة عبد الله', phone: '01278901234', email: 'sara.abdullah@example.com', notes: '', createdAt: '2026-06-02' },
+    { id: 'c7', name: 'خالد النجار', phone: '01065432109', email: '', notes: 'شركة النجار للتجارة', createdAt: '2026-07-11' },
+    { id: 'c8', name: 'نورهان عادل', phone: '01187654321', email: 'nourhan.adel@example.com', notes: 'استفسرت عن جورجيا', createdAt: '2026-09-25' }
+  ];
+
+  const bookings = [
+    { id: 'b1', ref: 'TR-1041', clientId: 'c1', type: 'tour', destination: 'شرم الشيخ', departDate: '2026-12-28', returnDate: '2027-01-02', pax: 4, total: 42000, status: 'confirmed', notes: 'منتجع 5 نجوم — إفطار وعشاء', createdAt: '2026-12-05' },
+    { id: 'b2', ref: 'TR-1042', clientId: 'c2', type: 'flight', destination: 'إسطنبول', departDate: '2027-01-15', returnDate: '2027-01-22', pax: 2, total: 36500, status: 'confirmed', notes: 'تذاكر ذهاب وعودة على التركية', createdAt: '2026-12-08' },
+    { id: 'b3', ref: 'TR-1043', clientId: 'c3', type: 'hotel', destination: 'الغردقة', departDate: '2026-12-30', returnDate: '2027-01-03', pax: 2, total: 14800, status: 'confirmed', notes: '', createdAt: '2026-12-09' },
+    { id: 'b4', ref: 'TR-1044', clientId: 'c4', type: 'tour', destination: 'الأقصر وأسوان', departDate: '2027-02-05', returnDate: '2027-02-09', pax: 6, total: 54000, status: 'new', notes: 'برنامج 5 أيام — مرشد سياحي', createdAt: '2026-12-11' },
+    { id: 'b5', ref: 'TR-1045', clientId: 'c5', type: 'tour', destination: 'العمرة — مكة والمدينة', departDate: '2027-01-08', returnDate: '2027-01-15', pax: 3, total: 96000, status: 'confirmed', notes: 'باقة عمرة — فندق قريب من الحرم', createdAt: '2026-12-12' },
+    { id: 'b6', ref: 'TR-1046', clientId: 'c6', type: 'flight', destination: 'دبي', departDate: '2027-01-03', returnDate: '2027-01-09', pax: 1, total: 21500, status: 'confirmed', notes: '', createdAt: '2026-12-13' },
+    { id: 'b7', ref: 'TR-1047', clientId: 'c7', type: 'hotel', destination: 'القاهرة', departDate: '2026-12-24', returnDate: '2026-12-26', pax: 2, total: 5600, status: 'completed', notes: 'حجز لضيوف الشركة', createdAt: '2026-12-14' },
+    { id: 'b8', ref: 'TR-1048', clientId: 'c8', type: 'tour', destination: 'جورجيا — تبليسي', departDate: '2027-03-10', returnDate: '2027-03-17', pax: 2, total: 58000, status: 'new', notes: 'بانتظار تأكيد المواعيد', createdAt: '2026-12-15' },
+    { id: 'b9', ref: 'TR-1038', clientId: 'c1', type: 'flight', destination: 'الرياض', departDate: '2026-11-18', returnDate: '2026-11-25', pax: 1, total: 18200, status: 'completed', notes: '', createdAt: '2026-11-01' },
+    { id: 'b10', ref: 'TR-1039', clientId: 'c2', type: 'hotel', destination: 'شرم الشيخ', departDate: '2026-12-12', returnDate: '2026-12-16', pax: 3, total: 12400, status: 'completed', notes: '', createdAt: '2026-11-20' },
+    { id: 'b11', ref: 'TR-1049', clientId: 'c3', type: 'tour', destination: 'ماليزيا', departDate: '2027-04-02', returnDate: '2027-04-11', pax: 2, total: 78000, status: 'new', notes: 'برنامج 10 أيام — كوالالمبور ولنكاوي', createdAt: '2026-12-18' },
+    { id: 'b12', ref: 'TR-1050', clientId: 'c7', type: 'tour', destination: 'الساحل الشمالي', departDate: '2026-12-20', returnDate: '2026-12-23', pax: 5, total: 18700, status: 'cancelled', notes: 'تم الإلغاء بطلب العميل', createdAt: '2026-12-02' }
+  ];
+
+  const payments = [
+    { id: 'p1', bookingId: 'b1', date: '2026-12-05', amount: 20000, method: 'كاش', note: 'دفعة مقدمة' },
+    { id: 'p2', bookingId: 'b1', date: '2026-12-20', amount: 8000, method: 'فودافون كاش', note: 'دفعة ثانية' },
+    { id: 'p3', bookingId: 'b2', date: '2026-12-08', amount: 36500, method: 'تحويل بنكي', note: 'سداد كامل' },
+    { id: 'p4', bookingId: 'b4', date: '2026-12-11', amount: 15000, method: 'كاش', note: 'عربون' },
+    { id: 'p5', bookingId: 'b5', date: '2026-12-12', amount: 96000, method: 'تحويل بنكي', note: 'سداد كامل' },
+    { id: 'p6', bookingId: 'b6', date: '2026-12-13', amount: 10000, method: 'إنستاباي', note: 'دفعة مقدمة' },
+    { id: 'p7', bookingId: 'b7', date: '2026-12-14', amount: 5600, method: 'كاش', note: '' },
+    { id: 'p8', bookingId: 'b9', date: '2026-11-01', amount: 18200, method: 'كاش', note: '' },
+    { id: 'p9', bookingId: 'b10', date: '2026-11-20', amount: 12400, method: 'تحويل بنكي', note: '' },
+    { id: 'p10', bookingId: 'b11', date: '2026-12-18', amount: 20000, method: 'فودافون كاش', note: 'دفعة مقدمة' },
+    { id: 'p11', bookingId: 'b12', date: '2026-12-02', amount: 5000, method: 'كاش', note: 'دفعة مقدمة (حجز ملغي)' }
+  ];
+
+  return normalize({ clients, bookings, payments });
+}
+
+/* ---------------- toast & modal ---------------- */
+let toastTimer = null;
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+function openModal(title, bodyHTML, footHTML) {
+  $('#modalTitle').textContent = title;
+  $('#modalBody').innerHTML = bodyHTML;
+  $('#modalFoot').innerHTML = footHTML;
+  $('#modalBackdrop').hidden = false;
+  document.body.style.overflow = 'hidden';
+  const first = $('#modalBody input, #modalBody select, #modalBody textarea');
+  if (first) setTimeout(() => first.focus(), 40);
+}
+function closeModal() {
+  $('#modalBackdrop').hidden = true;
+  document.body.style.overflow = '';
+  $('#modalBody').innerHTML = '';
+  $('#modalFoot').innerHTML = '';
+}
+function confirmDialog(title, text, okLabel, onOk, danger = true) {
+  openModal(
+    title,
+    `<p style="font-size:13.5px;line-height:1.8">${esc(text)}</p>`,
+    `<button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" id="confirmOk">${esc(okLabel)}</button>
+     <button class="btn" data-action="close-modal">إلغاء</button>`
+  );
+  $('#confirmOk').addEventListener('click', () => { closeModal(); onOk(); });
+}
+
+/* ---------------- navigation ---------------- */
+function setView(v, push = true) {
+  if (!VIEW_META[v]) v = 'dashboard';
+  if (!session) return;
+  if (v === 'reports' && !can('reports')) { toast('التقارير متاحة للمدير فقط'); v = 'dashboard'; }
+  if (v === 'settings' && !can('settings')) { toast('الإعدادات متاحة للمدير فقط'); v = 'dashboard'; }
+  $$('.nav-item').forEach((b) => { b.hidden = !!(b.dataset.perm && !can(b.dataset.perm)); });
+  currentView = v;
+  document.body.dataset.view = v;
+  $$('.nav-item, .tab-item').forEach((b) => b.classList.toggle('active', b.dataset.view === v));
+  $$('.view').forEach((s) => s.classList.toggle('active', s.id === 'view-' + v));
+  const [title, sub] = VIEW_META[v];
+  $('#viewTitle').textContent = title;
+  $('#viewSub').textContent = sub;
+  render();
+  if (push) history.replaceState(null, '', '#' + v);
+  window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+}
+
+function render() {
+  const map = {
+    dashboard: renderDashboard,
+    bookings: renderBookings,
+    clients: renderClients,
+    payments: renderPayments,
+    trips: renderTripsView,
+    reports: renderReports,
+    support: renderSupport,
+    settings: renderSettings
+  };
+  map[currentView]();
+}
+
+/* ---------------- dashboard ---------------- */
+function renderDashboard() {
+  const active = activeBookings();
+  const monthStart = monthStartISO();
+  const monthBookings = state.bookings.filter((b) => b.createdAt >= monthStart);
+  const totalSales = sum(active, (b) => b.total);
+  const totalRemaining = sum(active, (b) => payState(b).remaining);
+  const totalCollected = sum(active, (b) => payState(b).paid);
+
+  const byType = Object.keys(TYPES).map((t) => ({
+    key: t,
+    label: TYPES[t],
+    count: active.filter((b) => b.type === t).length,
+    value: sum(active.filter((b) => b.type === t), (b) => b.total)
+  }));
+  const maxType = Math.max(1, ...byType.map((t) => t.value));
+
+  const destCount = {};
+  active.forEach((b) => { destCount[b.destination] = (destCount[b.destination] || 0) + 1; });
+  const topDest = Object.entries(destCount).sort((a, b) => b[1] - a[1]).slice(0, 5);
+
+  const latest = [...state.bookings].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)).slice(0, 6);
+
+  $('#view-dashboard').innerHTML = `
+    <div class="kpi-grid ${isManager() ? '' : 'kpi-grid-2'}">
+      ${kpi('عدد الحجوزات', num(state.bookings.length), 'حجز مسجل', 'calendar')}
+      ${kpi('حجوزات الشهر', num(monthBookings.length), 'خلال شهر ' + monthName(), 'clock')}
+      ${isManager() ? kpi('إجمالي المبيعات', num(totalSales), 'ج.م — بدون الحجوزات الملغية', 'money') : ''}
+      ${isManager() ? kpi('المتبقي على العملاء', num(totalRemaining), 'ج.م — مستحق التحصيل', 'alert', totalRemaining > 0) : ''}
+    </div>
+
+    <div class="dash-grid">
+      <div class="card">
+        <div class="card-head">
+          <div><h2>آخر الحجوزات</h2><p>أحدث ${latest.length} حجوزات مسجلة</p></div>
+          <button class="btn btn-sm" data-action="goto-bookings">عرض الكل</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>الحجز</th><th>الوجهة</th><th>تاريخ السفر</th>
+              <th class="num hide-sm">الإجمالي</th><th class="num">المتبقي</th><th class="hide-sm">الحالة</th><th class="hide-sm">الدفع</th>
+            </tr></thead>
+            <tbody>
+              ${latest.map((b) => {
+                const ps = payState(b);
+                return `<tr>
+                  <td><div class="cell-main">${esc(clientName(b.clientId))}</div><div class="cell-sub">${esc(b.ref)}${b.source === 'website' ? ' · الموقع' : ''} · ${esc(TYPES[b.type])}</div></td>
+                  <td>${esc(b.destination)}</td>
+                  <td class="nowrap">${fmtDate(b.departDate)}</td>
+                  <td class="num hide-sm">${money(b.total)}</td>
+                  <td class="num ${ps.remaining > 0 ? 'text-red' : 'muted'}">${ps.remaining > 0 ? money(ps.remaining) : '—'}</td>
+                  <td class="hide-sm"><span class="badge ${STATUS_CLASS[b.status]}">${STATUS[b.status]}</span></td>
+                  <td class="hide-sm"><span class="badge ${PAY_CLASS[ps.state]}">${PAY_LABEL[ps.state]}</span></td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="card">
+          <div class="card-head"><div><h2>الحجوزات حسب النوع</h2><p>حسب قيمة الحجوزات النشطة</p></div></div>
+          <div class="card-body">
+            <div class="bar-list">
+              ${byType.map((t) => `
+                <div class="bar-row">
+                  <div class="bar-top"><span>${t.label} <span class="muted">(${t.count})</span></span><span>${isManager() ? money(t.value) : t.count + ' حجز'}</span></div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${Math.round((t.value / maxType) * 100)}%"></div></div>
+                </div>`).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div><h2>أكثر الوجهات</h2><p>عدد الحجوزات لكل وجهة</p></div></div>
+          <div class="card-body" style="padding-top:6px;padding-bottom:6px">
+            <div class="dest-list">
+              ${topDest.length ? topDest.map(([d, c]) => `<div class="dest-row"><span>${esc(d)}</span><span class="count">${c} حجز</span></div>`).join('') : '<div class="empty">لا توجد حجوزات بعد</div>'}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    ${isManager() ? `<div class="card" style="margin-top:16px">
+      <div class="card-head"><div><h2>ملخص التحصيل</h2><p>المبالغ المحصلة والمتبقية على الحجوزات النشطة</p></div></div>
+      <div class="card-body" style="display:flex;gap:26px;flex-wrap:wrap;font-size:13px">
+        <div><span class="muted">إجمالي المبيعات:</span> <b>${money(totalSales)}</b></div>
+        <div><span class="muted">المحصّل:</span> <b class="text-green">${money(totalCollected)}</b></div>
+        <div><span class="muted">المتبقي:</span> <b class="text-red">${money(totalRemaining)}</b></div>
+        <div><span class="muted">نسبة التحصيل:</span> <b>${totalSales ? Math.round((totalCollected / totalSales) * 100) : 0}%</b></div>
+      </div>
+    </div>` : ''}
+  `;
+}
+
+function kpi(label, value, foot, icon, alert = false) {
+  const icons = {
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    money: '<path d="M12 3v18"/><path d="M16.5 7.5c0-1.7-2-2.5-4.5-2.5s-4.5 1-4.5 3 2 2.6 4.5 3 4.5 1 4.5 3-2 2.5-4.5 2.5-4.5-.8-4.5-2.5"/>',
+    alert: '<path d="M12 8v5"/><circle cx="12" cy="16.5" r=".8" fill="currentColor"/><circle cx="12" cy="12" r="9"/>'
+  };
+  return `<div class="kpi">
+    <div class="kpi-top">
+      <span class="kpi-label">${label}</span>
+      <span class="kpi-icon" ${alert ? 'style="background:#fbe9e9;color:#a13b3b"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">${icons[icon]}</svg></span>
+    </div>
+    <div class="kpi-value">${value}</div>
+    <div class="kpi-foot">${foot}</div>
+  </div>`;
+}
+
+function monthName() {
+  const months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  return months[new Date().getMonth()];
+}
+
+/* ---------------- bookings view ---------------- */
+function filterField(label, inner, cls = '') {
+  return `<div class="field ${cls}"><label>${label}</label>${inner}</div>`;
+}
+
+function renderBookings() {
+  const f = filters.bookings;
+  const dests = Array.from(new Set(state.bookings.map((b) => b.destination))).sort();
+  const el = $('#view-bookings');
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-head">
+        <div><h2>قائمة الحجوزات</h2><p id="bookingsCount">—</p></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a class="btn btn-sm" href="book.html" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 010 18 15 15 0 010-18"/></svg>
+            واجهة العميل
+          </a>
+          <button class="btn btn-primary btn-sm" data-action="new-booking">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+            حجز جديد
+          </button>
+        </div>
+      </div>
+      <div class="filters" id="bookingFilters">
+        ${filterField('بحث', `<div class="search-field">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input type="search" data-filter="q" value="${esc(f.q)}" placeholder="اسم العميل / رقم الحجز / الوجهة">
+        </div>`, 'grow')}
+        <button class="btn btn-sm filter-toggle" data-action="toggle-filters">فلترة</button>
+        <div class="filter-more">
+        ${filterField('النوع', `<select data-filter="type">
+          <option value="">كل الأنواع</option>
+          ${Object.entries(TYPES).map(([k, v]) => `<option value="${k}" ${f.type === k ? 'selected' : ''}>${v}</option>`).join('')}
+        </select>`)}
+        ${filterField('الوجهة', `<select data-filter="dest">
+          <option value="">كل الوجهات</option>
+          ${dests.map((d) => `<option value="${esc(d)}" ${f.dest === d ? 'selected' : ''}>${esc(d)}</option>`).join('')}
+        </select>`)}
+        ${filterField('حالة الحجز', `<select data-filter="status">
+          <option value="">كل الحالات</option>
+          ${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${f.status === k ? 'selected' : ''}>${v}</option>`).join('')}
+        </select>`)}
+        ${filterField('حالة الدفع', `<select data-filter="pay">
+          <option value="">الكل</option>
+          ${Object.entries(PAY_LABEL).map(([k, v]) => `<option value="${k}" ${f.pay === k ? 'selected' : ''}>${v}</option>`).join('')}
+        </select>`)}
+        ${filterField('من تاريخ السفر', `<input type="date" data-filter="from" value="${esc(f.from)}">`)}
+        ${filterField('إلى تاريخ', `<input type="date" data-filter="to" value="${esc(f.to)}">`)}
+        <div class="field" style="justify-content:flex-end">
+          <button class="btn btn-sm" data-action="clear-booking-filters">مسح الفلاتر</button>
+        </div>
+        </div>
+      </div>
+      <div class="table-wrap" id="bookingsBody"></div>
+    </div>`;
+  renderBookingsBody();
+
+  $('#bookingFilters').addEventListener('input', (e) => {
+    const key = e.target.dataset.filter;
+    if (!key) return;
+    filters.bookings[key] = e.target.value;
+    renderBookingsBody();
+  });
+  $('#bookingFilters').addEventListener('change', (e) => {
+    const key = e.target.dataset.filter;
+    if (!key || e.target.tagName !== 'SELECT') return;
+    filters.bookings[key] = e.target.value;
+    renderBookingsBody();
+  });
+}
+
+function filteredBookings() {
+  const f = filters.bookings;
+  const q = f.q.trim().toLowerCase();
+  return state.bookings
+    .filter((b) => {
+      const ps = payState(b);
+      if (f.type && b.type !== f.type) return false;
+      if (f.dest && b.destination !== f.dest) return false;
+      if (f.status && b.status !== f.status) return false;
+      if (f.pay && ps.state !== f.pay) return false;
+      if (f.from && (!b.departDate || b.departDate < f.from)) return false;
+      if (f.to && (!b.departDate || b.departDate > f.to)) return false;
+      if (q) {
+        const hay = [clientName(b.clientId), b.ref, b.destination, TYPES[b.type], b.notes || ''].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => (a.departDate < b.departDate ? 1 : -1));
+}
+
+function renderBookingsBody() {
+  const rows = filteredBookings();
+  const total = sum(rows, (b) => b.total);
+  const paid = sum(rows, (b) => payState(b).paid);
+  const remaining = sum(rows, (b) => payState(b).remaining);
+  const countEl = $('#bookingsCount');
+  if (countEl) countEl.textContent = `${rows.length} حجز · إجمالي ${money(total)} · متبقي ${money(remaining)}`;
+
+  $('#bookingsBody').innerHTML = `
+    <table>
+      <thead><tr>
+        <th>الحجز / العميل</th><th>النوع</th><th>الوجهة</th><th>السفر والعودة</th>
+        <th class="num">الأفراد</th><th class="num">الإجمالي</th><th class="num">المدفوع</th><th class="num">المتبقي</th>
+        <th>حالة الحجز</th><th>الدفع</th><th></th>
+      </tr></thead>
+      <tbody>
+        ${rows.length ? rows.map((b) => {
+          const ps = payState(b);
+          return `<tr>
+            <td>
+              <div class="cell-main">${esc(clientName(b.clientId))}</div>
+              <div class="cell-sub">${esc(b.ref)}${b.source === 'website' ? ' <span class="badge badge-blue" style="padding:1px 6px;font-size:10px">الموقع</span>' : ''}${b.paymentMethod ? ` <span class="badge badge-gray" style="padding:1px 6px;font-size:10px">${PAY_METHOD_LABEL[b.paymentMethod] || ''}</span>` : ''}${b.paymentProof ? ` <span class="badge badge-amber" style="padding:1px 6px;font-size:10px">إثبات مرفوع</span>` : ''}</div>
+            </td>
+            <td><span class="type-tag"><span class="type-dot ${TYPE_CLASS[b.type]}"></span>${TYPES[b.type]}</span></td>
+            <td>${esc(b.destination)}</td>
+            <td class="nowrap"><div class="cell-main" style="font-weight:500">${fmtDate(b.departDate)}</div><div class="cell-sub">${b.returnDate ? fmtDate(b.returnDate) : '—'}</div></td>
+            <td class="num">${b.pax}</td>
+            <td class="num">${money(b.total)}</td>
+            <td class="num text-green">${ps.paid ? money(ps.paid) : '—'}</td>
+            <td class="num ${ps.remaining > 0 ? 'text-red strong' : 'muted'}">${ps.remaining > 0 ? money(ps.remaining) : '—'}</td>
+            <td><span class="badge ${STATUS_CLASS[b.status]}">${STATUS[b.status]}</span></td>
+            <td><span class="badge ${PAY_CLASS[ps.state]}">${PAY_LABEL[ps.state]}</span></td>
+            <td>
+              <div class="row-actions">
+                ${b.status !== 'cancelled' && ps.remaining > 0 ? `<button class="btn btn-sm" data-action="add-payment" data-id="${b.id}">دفعة</button>` : ''}
+                ${b.paymentMethod ? `<button class="btn btn-sm" data-action="booking-payment" data-id="${b.id}">الدفع</button>` : ''}
+                <button class="icon-btn" title="تعديل" data-action="edit-booking" data-id="${b.id}">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h4l10-10-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>
+                </button>
+                ${b.status !== 'cancelled' && isManager() ? `<button class="icon-btn" title="إلغاء الحجز" data-action="cancel-booking" data-id="${b.id}">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M6.5 6.5l11 11"/></svg>
+                </button>` : ''}
+              </div>
+            </td>
+          </tr>`;
+        }).join('') : `<tr><td colspan="11"><div class="empty"><strong>لا توجد حجوزات مطابقة</strong>جرّب تغيير الفلاتر أو أضف حجزًا جديدًا.</div></td></tr>`}
+      </tbody>
+      ${rows.length ? `<tfoot><tr>
+        <td colspan="5">الإجمالي (${rows.length} حجز)</td>
+        <td class="num">${money(total)}</td>
+        <td class="num text-green">${money(paid)}</td>
+        <td class="num text-red">${money(remaining)}</td>
+        <td colspan="3"></td>
+      </tr></tfoot>` : ''}
+    </table>`;
+}
+
+/* ---------------- booking form ---------------- */
+function nextRef() {
+  const nums = state.bookings.map((b) => parseInt(String(b.ref).replace(/\D/g, ''), 10) || 0);
+  return 'TR-' + (Math.max(1000, ...nums) + 1);
+}
+
+function bookingForm(booking) {
+  const isEdit = !!booking;
+  const b = booking || { type: 'tour', pax: 1, status: 'new', total: '', departDate: '', returnDate: '', destination: '', notes: '', clientId: state.clients[0] ? state.clients[0].id : '' };
+  const dests = Array.from(new Set(state.bookings.map((x) => x.destination))).sort();
+  const ps = isEdit ? payState(b) : null;
+
+  openModal(isEdit ? 'تعديل الحجز ' + b.ref : 'حجز جديد', `
+    <form id="bookingForm" class="form-grid" novalidate>
+      <div class="field">
+        <label>العميل</label>
+        <select name="clientId" required>
+          ${state.clients.map((c) => `<option value="${c.id}" ${c.id === b.clientId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field">
+        <label>نوع الرحلة</label>
+        <select name="type">
+          ${Object.entries(TYPES).map(([k, v]) => `<option value="${k}" ${b.type === k ? 'selected' : ''}>${v}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field">
+        <label>الوجهة</label>
+        <input name="destination" list="destList" value="${esc(b.destination)}" placeholder="مثال: شرم الشيخ" required>
+        <datalist id="destList">${dests.map((d) => `<option value="${esc(d)}"></option>`).join('')}</datalist>
+      </div>
+      <div class="field">
+        <label>عدد الأفراد</label>
+        <input name="pax" type="number" min="1" step="1" value="${b.pax}" required>
+      </div>
+      <div class="field">
+        <label>تاريخ السفر</label>
+        <input name="departDate" type="date" value="${esc(b.departDate)}" required>
+      </div>
+      <div class="field">
+        <label>تاريخ العودة</label>
+        <input name="returnDate" type="date" value="${esc(b.returnDate)}">
+      </div>
+      <div class="field">
+        <label>السعر الإجمالي (ج.م)</label>
+        <input name="total" type="number" min="0" step="1" value="${b.total}" placeholder="0" required>
+      </div>
+      <div class="field">
+        <label>حالة الحجز</label>
+        <select name="status">
+          ${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${b.status === k ? 'selected' : ''}>${v}</option>`).join('')}
+        </select>
+      </div>
+      ${isEdit ? `<div class="summary-box">
+          <span>الإجمالي: <b>${money(ps.total)}</b></span>
+          <span>المدفوع: <b class="text-green">${money(ps.paid)}</b></span>
+          <span>المتبقي: <b class="text-red">${money(ps.remaining)}</b></span>
+        </div>` : `
+      <div class="field">
+        <label>المدفوع الآن (ج.م)</label>
+        <input name="paidNow" type="number" min="0" step="1" value="" placeholder="0 — اختياري">
+      </div>
+      <div class="field">
+        <label>طريقة الدفع</label>
+        <select name="method">${METHODS.map((m) => `<option>${m}</option>`).join('')}</select>
+      </div>`}
+      <div class="field full">
+        <label>ملاحظات</label>
+        <textarea name="notes" placeholder="تفاصيل الفندق، رحلة الطيران، طلبات خاصة...">${esc(b.notes)}</textarea>
+      </div>
+      <div class="form-error" id="bookingError"></div>
+    </form>`, `
+      <button class="btn btn-primary" id="saveBooking">${isEdit ? 'حفظ التعديلات' : 'حفظ الحجز'}</button>
+      <button class="btn" data-action="close-modal">إلغاء</button>
+  `);
+
+  $('#saveBooking').addEventListener('click', () => {
+    const form = $('#bookingForm');
+    const data = Object.fromEntries(new FormData(form).entries());
+    const err = $('#bookingError');
+    const total = Number(data.total || 0);
+    const paidNow = Number(data.paidNow || 0);
+    const pax = Number(data.pax || 0);
+    const fail = (msg) => { err.textContent = msg; err.classList.add('show'); };
+
+    if (!data.clientId) return fail('اختر العميل أولًا.');
+    if (!data.destination.trim()) return fail('اكتب الوجهة.');
+    if (!data.departDate) return fail('اختر تاريخ السفر.');
+    if (data.returnDate && data.returnDate < data.departDate) return fail('تاريخ العودة لا يمكن أن يكون قبل تاريخ السفر.');
+    if (!pax || pax < 1) return fail('عدد الأفراد يجب أن يكون 1 على الأقل.');
+    if (total < 0) return fail('السعر الإجمالي غير صحيح.');
+    if (paidNow < 0) return fail('المبلغ المدفوع غير صحيح.');
+    if (paidNow > total) return fail('المدفوع أكبر من الإجمالي — راجع المبلغ.');
+
+    if (isEdit) {
+      const paid = payState(b).paid;
+      if (total < paid) return fail(`الإجمالي أقل من المدفوع بالفعل (${money(paid)}).`);
+      Object.assign(b, {
+        clientId: data.clientId,
+        type: data.type,
+        destination: data.destination.trim(),
+        departDate: data.departDate,
+        returnDate: data.returnDate || '',
+        pax,
+        total,
+        status: data.status,
+        notes: data.notes.trim()
+      });
+      save();
+      closeModal();
+      toast('تم حفظ تعديلات الحجز');
+    } else {
+      const booking = {
+        id: uid('b'),
+        ref: nextRef(),
+        clientId: data.clientId,
+        type: data.type,
+        destination: data.destination.trim(),
+        departDate: data.departDate,
+        returnDate: data.returnDate || '',
+        pax,
+        total,
+        status: data.status,
+        notes: data.notes.trim(),
+        createdAt: todayISO()
+      };
+      state.bookings.push(booking);
+      if (paidNow > 0) {
+        state.payments.push({ id: uid('p'), bookingId: booking.id, date: todayISO(), amount: paidNow, method: data.method || 'كاش', note: 'دفعة أولى' });
+      }
+      save();
+      closeModal();
+      toast(`تم تسجيل الحجز ${booking.ref}`);
+    }
+    render();
+  });
+}
+
+/* ---------------- payment form ---------------- */
+function paymentForm(bookingId) {
+  const candidates = state.bookings.filter((b) => b.status !== 'cancelled' && payState(b).remaining > 0);
+  if (!candidates.length) {
+    toast('لا توجد حجوزات عليها مبالغ متبقية');
+    return;
+  }
+  const selected = candidates.find((b) => b.id === bookingId) || candidates[0];
+  const ps = payState(selected);
+
+  openModal('تسجيل دفعة', `
+    <form id="paymentForm" class="form-grid" novalidate>
+      <div class="field full">
+        <label>الحجز</label>
+        <select name="bookingId">
+          ${candidates.map((b) => `<option value="${b.id}" ${b.id === selected.id ? 'selected' : ''}>${esc(b.ref)} — ${esc(clientName(b.clientId))} — ${esc(b.destination)} (متبقي ${money(payState(b).remaining)})</option>`).join('')}
+        </select>
+      </div>
+      <div class="field">
+        <label>المبلغ (ج.م)</label>
+        <input name="amount" type="number" min="1" step="1" value="${ps.remaining}" required>
+      </div>
+      <div class="field">
+        <label>تاريخ الدفعة</label>
+        <input name="date" type="date" value="${todayISO()}" required>
+      </div>
+      <div class="field">
+        <label>طريقة الدفع</label>
+        <select name="method">${METHODS.map((m) => `<option>${m}</option>`).join('')}</select>
+      </div>
+      <div class="field">
+        <label>ملاحظة</label>
+        <input name="note" placeholder="اختياري">
+      </div>
+      <div class="summary-box" id="paySummary"></div>
+      <div class="form-error" id="paymentError"></div>
+    </form>`, `
+      <button class="btn btn-primary" id="savePayment">حفظ الدفعة</button>
+      <button class="btn" data-action="close-modal">إلغاء</button>
+  `);
+
+  const refreshSummary = () => {
+    const id = $('#paymentForm').bookingId.value;
+    const b = state.bookings.find((x) => x.id === id);
+    const s = payState(b);
+    $('#paySummary').innerHTML = `<span>الإجمالي: <b>${money(s.total)}</b></span><span>المدفوع: <b class="text-green">${money(s.paid)}</b></span><span>المتبقي: <b class="text-red">${money(s.remaining)}</b></span>`;
+  };
+  refreshSummary();
+  $('#paymentForm').bookingId.addEventListener('change', refreshSummary);
+
+  $('#savePayment').addEventListener('click', () => {
+    const form = $('#paymentForm');
+    const data = Object.fromEntries(new FormData(form).entries());
+    const err = $('#paymentError');
+    const b = state.bookings.find((x) => x.id === data.bookingId);
+    const s = payState(b);
+    const amount = Number(data.amount || 0);
+    const fail = (msg) => { err.textContent = msg; err.classList.add('show'); };
+
+    if (!b) return fail('اختر الحجز.');
+    if (!amount || amount <= 0) return fail('اكتب مبلغًا صحيحًا.');
+    if (amount > s.remaining) return fail(`المبلغ أكبر من المتبقي (${money(s.remaining)}).`);
+    if (!data.date) return fail('اختر تاريخ الدفعة.');
+
+    state.payments.push({ id: uid('p'), bookingId: b.id, date: data.date, amount, method: data.method, note: (data.note || '').trim() });
+    save();
+    closeModal();
+    toast(`تم تسجيل دفعة ${money(amount)} على الحجز ${b.ref}`);
+    render();
+  });
+}
+
+/* ---------------- booking payment (admin) ---------------- */
+const PAY_METHOD_LABEL = { branch: 'الفرع', vodafone: 'فودافون كاش', instapay: 'إنستاباي' };
+
+function openBookingPayment(id) {
+  const b = state.bookings.find((x) => x.id === id);
+  if (!b) return;
+  const ps = payState(b);
+  const method = b.paymentMethod || 'branch';
+  const proof = b.paymentProof && (b.paymentProof.dataUrl || '');
+  const proofPath = b.paymentProof && b.paymentProof.path;
+  openModal('دفع الحجز ' + b.ref, `
+    <div class="acc-rows" style="padding-top:0">
+      <div><span>العميل</span><b>${esc(clientName(b.clientId))}</b></div>
+      <div><span>الرحلة</span><b>${esc(b.destination)}</b></div>
+      <div><span>طريقة الدفع</span><b>${PAY_METHOD_LABEL[method] || method}</b></div>
+      <div><span>الإجمالي / المتبقي</span><b>${money(ps.total)} / ${money(ps.remaining)}</b></div>
+    </div>
+    <h4 class="acc-title">إثبات الدفع</h4>
+    <div id="proofWrap">
+    ${proof ? `<img src="${proof}" alt="إثبات" style="width:100%;max-width:340px;border-radius:10px;border:1px solid var(--line)">`
+      : `<p class="muted" style="font-size:12.5px">${method === 'branch' ? 'العميل هيدفع في الفرع.' : (proofPath ? 'بنحمّل صورة الإثبات…' : 'مفيش صورة إثبات مرفوعة.')}</p>`}
+    </div>
+  `, `${ps.remaining > 0 ? '<button class="btn btn-primary" id="markPaid">تأكيد تم الدفع</button>' : '<span class="badge badge-green" style="align-self:center">مدفوع بالكامل</span>'}
+     <button class="btn" data-action="print-booking" data-id="${b.id}">طباعة ملف الحجز / PDF</button>
+     <button class="btn" data-action="close-modal">إغلاق</button>`);
+
+  if (!proof && proofPath && window.SB && SB.configured()) {
+    SB.storage.signedUrl('proofs', proofPath, 3600).then((url) => {
+      const wrap = $('#proofWrap');
+      if (!wrap) return;
+      wrap.innerHTML = url
+        ? `<a href="${url}" target="_blank" rel="noopener"><img src="${url}" alt="إثبات الدفع" style="width:100%;max-width:340px;border-radius:10px;border:1px solid var(--line)"></a>
+           <p class="muted" style="font-size:11.5px;margin-top:6px">دوس على الصورة تفتح بحجمها الكامل.</p>`
+        : '<p class="text-red" style="font-size:12.5px">مش قادر أفتح صورة الإثبات.</p>';
+    }).catch(() => {
+      const wrap = $('#proofWrap');
+      if (wrap) wrap.innerHTML = '<p class="text-red" style="font-size:12.5px">مش قادر أفتح صورة الإثبات.</p>';
+    });
+  }
+
+  const btn = $('#markPaid');
+  if (btn) btn.addEventListener('click', () => {
+    state.payments.push({
+      id: uid('p'),
+      bookingId: b.id,
+      date: todayISO(),
+      amount: ps.remaining,
+      method: method === 'branch' ? 'كاش' : (PAY_METHOD_LABEL[method] || 'تحويل'),
+      note: 'تأكيد المكتب' + (proof ? ' — إثبات مرفوع' : '')
+    });
+    if (b.status === 'new') b.status = 'confirmed';
+    save();
+    closeModal();
+    render();
+    toast('تم تسجيل الدفع بالكامل');
+  });
+}
+
+/* ---------------- client profile (admin) ---------------- */
+function compressImage(file, maxSide = 1000, quality = 0.7) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      let w = img.naturalWidth, h = img.naturalHeight;
+      const scale = Math.min(1, maxSide / Math.max(w, h));
+      w = Math.round(w * scale); h = Math.round(h * scale);
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      resolve({ dataUrl: c.toDataURL('image/webp', quality), width: w, height: h });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image')); };
+    img.src = url;
+  });
+}
+
+function openClientProfile(id) {
+  const c = state.clients.find((x) => x.id === id);
+  if (!c) return;
+  const bookings = state.bookings.filter((b) => b.clientId === id);
+  const withPass = bookings.filter((b) => b.passport && b.passport.dataUrl);
+  const passport = (c.passport && c.passport.dataUrl) || (withPass[0] && withPass[0].passport.dataUrl) || '';
+  const last = bookings[bookings.length - 1];
+  openModal('ملف العميل', `
+    <div class="acc-rows" style="padding-top:0">
+      <div><span>الاسم</span><b>${esc(c.name)}</b></div>
+      <div><span>الموبايل</span><b dir="ltr">${esc(c.phone)}</b></div>
+      <div><span>الإيميل</span><b dir="ltr">${esc(c.email || '—')}</b></div>
+      <div><span>الرقم القومي</span><b dir="ltr">${esc(c.nationalId || (last && last.nationalId) || '—')}</b></div>
+      <div><span>الحجوزات</span><b>${bookings.length}</b></div>
+      <div><span>الفرع</span><b>${last ? (last.branch === false ? 'مش هيروح الفرع' : last.branch === true ? 'هيروح الفرع' : '—') : '—'}</b></div>
+    </div>
+    <h4 class="acc-title">صورة الجواز</h4>
+    <div id="passportWrap">${passport ? `<img src="${passport}" alt="جواز" style="width:100%;max-width:320px;border-radius:10px;border:1px solid var(--line)">` : '<p class="muted" style="font-size:12.5px">مفيش صورة جواز محفوظة للعميل ده.</p>'}</div>
+    <div class="field" style="margin-top:12px">
+      <label>رفع/تغيير صورة من عندك (بتتضغط تلقائيًا)</label>
+      <input type="file" id="adminPassport" accept="image/*">
+    </div>
+  `, `<button class="btn btn-primary" id="saveProfile">حفظ</button><button class="btn" data-action="close-modal">إغلاق</button>`);
+
+  let newPassport = null;
+  $('#adminPassport').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    try {
+      newPassport = await compressImage(f, 1000, 0.7);
+      toast('تم ضغط الصورة (' + Math.round(newPassport.dataUrl.length * 0.75 / 1024) + ' كيلوبايت)');
+    } catch (err) { toast('الصورة غير صالحة'); }
+  });
+  $('#saveProfile').addEventListener('click', () => {
+    if (newPassport) c.passport = newPassport;
+    save();
+    closeModal();
+    render();
+    toast('تم حفظ ملف العميل');
+  });
+}
+
+/* ---------------- clients view ---------------- */
+function renderClients() {
+  const f = filters.clients;
+  $('#view-clients').innerHTML = `
+    <div class="card">
+      <div class="card-head">
+        <div><h2>العملاء</h2><p id="clientsCount">—</p></div>
+        <button class="btn btn-primary btn-sm" data-action="new-client">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          عميل جديد
+        </button>
+      </div>
+      <div class="filters" id="clientFilters">
+        ${filterField('بحث', `<div class="search-field">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input type="search" data-filter="q" value="${esc(f.q)}" placeholder="اسم العميل أو رقم الموبايل">
+        </div>`, 'grow')}
+      </div>
+      <div class="client-grid" id="clientsBody"></div>
+    </div>`;
+  renderClientsBody();
+  $('#clientFilters').addEventListener('input', (e) => {
+    if (e.target.dataset.filter !== 'q') return;
+    filters.clients.q = e.target.value;
+    renderClientsBody();
+  });
+}
+
+function renderClientsBody() {
+  const q = filters.clients.q.trim().toLowerCase();
+  const list = state.clients.filter((c) => !q || (c.name + ' ' + c.phone + ' ' + (c.email || '')).toLowerCase().includes(q));
+  const countEl = $('#clientsCount');
+  if (countEl) countEl.textContent = `${list.length} عميل مسجل`;
+
+  $('#clientsBody').innerHTML = list.length ? list.map((c) => {
+    const bookings = state.bookings.filter((b) => b.clientId === c.id && b.status !== 'cancelled');
+    const paid = sum(bookings, (b) => payState(b).paid);
+    const remaining = sum(bookings, (b) => payState(b).remaining);
+    const initials = c.name.split(' ').slice(0, 2).map((w) => w[0]).join('');
+    return `<div class="client-card">
+      <div class="client-head">
+        <div style="display:flex;gap:10px;align-items:flex-start">
+          <div class="avatar">${esc(initials)}</div>
+          <div>
+            <div class="client-name">${esc(c.name)}</div>
+            <div class="client-meta">
+              <div dir="ltr" style="text-align:right">${esc(c.phone)}</div>
+              ${c.email ? `<div dir="ltr" style="text-align:right">${esc(c.email)}</div>` : ''}
+              ${c.notes ? `<div>${esc(c.notes)}</div>` : ''}
+            </div>
+          </div>
+        </div>
+        <button class="icon-btn" title="تعديل بيانات العميل" data-action="edit-client" data-id="${c.id}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h4l10-10-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>
+        </button>
+      </div>
+      <div class="client-stats">
+        <div class="client-stat"><span>الحجوزات</span><strong>${bookings.length}</strong></div>
+        <div class="client-stat"><span>المدفوع</span><strong class="text-green">${money(paid)}</strong></div>
+        <div class="client-stat"><span>المتبقي</span><strong class="${remaining > 0 ? 'text-red' : 'muted'}">${remaining > 0 ? money(remaining) : '—'}</strong></div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-sm" data-action="client-profile" data-id="${c.id}">الملف الكامل</button>
+        <button class="btn btn-sm" data-action="client-bookings" data-id="${c.id}">حجوزات العميل</button>
+        <button class="btn btn-sm" data-action="new-booking-for" data-id="${c.id}">حجز جديد</button>
+      </div>
+    </div>`;
+  }).join('') : `<div class="empty" style="grid-column:1/-1"><strong>لا يوجد عملاء مطابقون</strong>جرّب بحثًا آخر أو أضف عميلًا جديدًا.</div>`;
+}
+
+function clientForm(client) {
+  const isEdit = !!client;
+  const c = client || { name: '', phone: '', email: '', notes: '' };
+  openModal(isEdit ? 'تعديل بيانات العميل' : 'عميل جديد', `
+    <form id="clientForm" class="form-grid" novalidate>
+      <div class="field full">
+        <label>الاسم</label>
+        <input name="name" value="${esc(c.name)}" placeholder="اسم العميل" required>
+      </div>
+      <div class="field">
+        <label>الموبايل</label>
+        <input name="phone" value="${esc(c.phone)}" placeholder="01xxxxxxxxx" inputmode="tel" required>
+      </div>
+      <div class="field">
+        <label>الإيميل</label>
+        <input name="email" type="email" value="${esc(c.email || '')}" placeholder="اختياري">
+      </div>
+      <div class="field full">
+        <label>ملاحظات</label>
+        <textarea name="notes" placeholder="تفضيلات العميل، جهة الاتصال، أي ملاحظات">${esc(c.notes || '')}</textarea>
+      </div>
+      <div class="form-error" id="clientError"></div>
+    </form>`, `
+      <button class="btn btn-primary" id="saveClient">${isEdit ? 'حفظ التعديلات' : 'إضافة العميل'}</button>
+      <button class="btn" data-action="close-modal">إلغاء</button>
+  `);
+
+  $('#saveClient').addEventListener('click', () => {
+    const data = Object.fromEntries(new FormData($('#clientForm')).entries());
+    const err = $('#clientError');
+    const fail = (m) => { err.textContent = m; err.classList.add('show'); };
+    if (!data.name.trim()) return fail('اكتب اسم العميل.');
+    if (!data.phone.trim()) return fail('اكتب رقم الموبايل.');
+    if (data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) return fail('صيغة الإيميل غير صحيحة.');
+    const dup = state.clients.find((x) => x.phone === data.phone.trim() && x.id !== (c.id || ''));
+    if (dup) return fail('رقم الموبايل مسجل بالفعل لعميل آخر: ' + dup.name);
+
+    if (isEdit) {
+      Object.assign(c, { name: data.name.trim(), phone: data.phone.trim(), email: data.email.trim(), notes: data.notes.trim() });
+      save(); closeModal(); toast('تم تحديث بيانات العميل');
+    } else {
+      state.clients.push({ id: uid('c'), name: data.name.trim(), phone: data.phone.trim(), email: data.email.trim(), notes: data.notes.trim(), createdAt: todayISO() });
+      save(); closeModal(); toast('تم إضافة العميل');
+    }
+    render();
+  });
+}
+
+/* ---------------- payments view ---------------- */
+function renderPayments() {
+  const f = filters.payments;
+  $('#view-payments').innerHTML = `
+    <div class="card">
+      <div class="card-head">
+        <div><h2>سجل المدفوعات</h2><p id="paymentsCount">—</p></div>
+        <button class="btn btn-primary btn-sm" data-action="add-payment">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          تسجيل دفعة
+        </button>
+      </div>
+      <div class="filters" id="paymentFilters">
+        <button class="btn btn-sm filter-toggle" data-action="toggle-filters">فلترة</button>
+        <div class="filter-more">
+        ${filterField('من تاريخ', `<input type="date" data-filter="from" value="${esc(f.from)}">`)}
+        ${filterField('إلى تاريخ', `<input type="date" data-filter="to" value="${esc(f.to)}">`)}
+        ${filterField('طريقة الدفع', `<select data-filter="method">
+          <option value="">كل الطرق</option>
+          ${METHODS.map((m) => `<option ${f.method === m ? 'selected' : ''}>${m}</option>`).join('')}
+        </select>`)}
+        <div class="field" style="justify-content:flex-end">
+          <button class="btn btn-sm" data-action="clear-payment-filters">مسح الفلاتر</button>
+        </div>
+        </div>
+      </div>
+      <div class="table-wrap" id="paymentsBody"></div>
+    </div>`;
+  renderPaymentsBody();
+  const handler = (e) => {
+    const key = e.target.dataset.filter;
+    if (!key) return;
+    filters.payments[key] = e.target.value;
+    renderPaymentsBody();
+  };
+  $('#paymentFilters').addEventListener('input', handler);
+  $('#paymentFilters').addEventListener('change', handler);
+}
+
+function filteredPayments() {
+  const f = filters.payments;
+  return state.payments
+    .filter((p) => {
+      if (f.from && p.date < f.from) return false;
+      if (f.to && p.date > f.to) return false;
+      if (f.method && p.method !== f.method) return false;
+      return true;
+    })
+    .sort((a, b) => (a.date < b.date ? 1 : -1));
+}
+
+function renderPaymentsBody() {
+  const rows = filteredPayments();
+  const total = sum(rows, (p) => p.amount);
+  const countEl = $('#paymentsCount');
+  if (countEl) countEl.textContent = `${rows.length} دفعة · إجمالي ${money(total)}`;
+
+  $('#paymentsBody').innerHTML = `
+    <table>
+      <thead><tr>
+        <th>التاريخ</th><th>العميل</th><th>الحجز</th><th>الوجهة</th>
+        <th class="num">المبلغ</th><th>طريقة الدفع</th><th>ملاحظة</th><th></th>
+      </tr></thead>
+      <tbody>
+        ${rows.length ? rows.map((p) => {
+          const b = state.bookings.find((x) => x.id === p.bookingId);
+          return `<tr>
+            <td class="nowrap">${fmtDate(p.date)}</td>
+            <td>${b ? esc(clientName(b.clientId)) : '<span class="muted">حجز محذوف</span>'}</td>
+            <td class="nowrap">${b ? esc(b.ref) : '—'}</td>
+            <td>${b ? esc(b.destination) : '—'}</td>
+            <td class="num strong text-green">${money(p.amount)}</td>
+            <td><span class="badge badge-blue">${esc(p.method)}</span></td>
+            <td class="muted">${esc(p.note || '—')}</td>
+            <td><div class="row-actions">${isManager() ? `<button class="icon-btn" title="حذف الدفعة" data-action="delete-payment" data-id="${p.id}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 7h14M9 7V5h6v2M7 7l1 12h8l1-12"/></svg>
+            </button>` : ''}</div></td>
+          </tr>`;
+        }).join('') : `<tr><td colspan="8"><div class="empty"><strong>لا توجد دفعات في هذه الفترة</strong>سجّل دفعة جديدة أو غيّر الفلاتر.</div></td></tr>`}
+      </tbody>
+      ${rows.length ? `<tfoot><tr><td colspan="4">إجمالي المدفوعات</td><td class="num text-green">${money(total)}</td><td colspan="3"></td></tr></tfoot>` : ''}
+    </table>`;
+}
+
+/* ---------------- reports ---------------- */
+function renderReports() {
+  const f = filters.reports;
+  if (!f.from && !f.to) {
+    const now = new Date();
+    f.from = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+    f.to = todayISO();
+  }
+  $('#view-reports').innerHTML = `
+    <div class="card">
+      <div class="card-head no-print">
+        <div class="report-tabs">
+          <button class="report-tab ${f.kind === 'bookings' ? 'active' : ''}" data-action="report-kind" data-kind="bookings">تقرير الحجوزات</button>
+          <button class="report-tab ${f.kind === 'payments' ? 'active' : ''}" data-action="report-kind" data-kind="payments">تقرير المدفوعات</button>
+        </div>
+        <button class="btn btn-primary btn-sm" data-action="print-report">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="7" rx="1.6"/><path d="M7 14h10v6H7z"/></svg>
+          طباعة
+        </button>
+      </div>
+      <div class="filters no-print" id="reportFilters">
+        <button class="btn btn-sm filter-toggle" data-action="toggle-filters">فلترة</button>
+        <div class="filter-more">
+        ${filterField(f.kind === 'bookings' ? 'من تاريخ الحجز' : 'من تاريخ الدفع', `<input type="date" data-rfilter="from" value="${esc(f.from)}">`)}
+        ${filterField('إلى تاريخ', `<input type="date" data-rfilter="to" value="${esc(f.to)}">`)}
+        ${f.kind === 'bookings'
+          ? `${filterField('حالة الدفع', `<select data-rfilter="pay"><option value="">الكل</option>${Object.entries(PAY_LABEL).map(([k, v]) => `<option value="${k}" ${f.pay === k ? 'selected' : ''}>${v}</option>`).join('')}</select>`)}
+             ${filterField('النوع', `<select data-rfilter="type"><option value="">كل الأنواع</option>${Object.entries(TYPES).map(([k, v]) => `<option value="${k}" ${f.type === k ? 'selected' : ''}>${v}</option>`).join('')}</select>`)}`
+          : `${filterField('طريقة الدفع', `<select data-rfilter="method"><option value="">كل الطرق</option>${METHODS.map((m) => `<option ${f.method === m ? 'selected' : ''}>${m}</option>`).join('')}</select>`)}`}
+        </div>
+      </div>
+      <div class="print-head">
+        <h2>مكتب الرحلات — ${f.kind === 'bookings' ? 'تقرير الحجوزات' : 'تقرير المدفوعات'}</h2>
+        <p>الفترة: ${fmtDate(f.from)} — ${fmtDate(f.to)} · ${f.kind === 'bookings' ? 'حسب تاريخ تسجيل الحجز' : 'حسب تاريخ الدفع'} · تاريخ الطباعة: ${fmtDate(todayISO())}</p>
+      </div>
+      <div class="report-summary" id="reportSummary"></div>
+      <div class="table-wrap" id="reportBody"></div>
+      <div class="report-foot">
+        <span>مكتب الرحلات — نظام إدارة الحجوزات</span>
+        <span>${fmtDate(f.from)} — ${fmtDate(f.to)}</span>
+      </div>
+    </div>`;
+  renderReportBody();
+
+  const handler = (e) => {
+    const key = e.target.dataset.rfilter;
+    if (!key) return;
+    filters.reports[key] = e.target.value;
+    renderReportBody();
+    $$('.print-head p').forEach((p) => { p.textContent = `الفترة: ${fmtDate(filters.reports.from)} — ${fmtDate(filters.reports.to)} · تاريخ الطباعة: ${fmtDate(todayISO())}`; });
+  };
+  $('#reportFilters').addEventListener('input', handler);
+  $('#reportFilters').addEventListener('change', handler);
+}
+
+function reportBookings() {
+  const f = filters.reports;
+  return state.bookings
+    .filter((b) => {
+      if (f.from && (!b.createdAt || b.createdAt < f.from)) return false;
+      if (f.to && (!b.createdAt || b.createdAt > f.to)) return false;
+      if (f.pay && payState(b).state !== f.pay) return false;
+      if (f.type && b.type !== f.type) return false;
+      return true;
+    })
+    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+}
+function reportPayments() {
+  const f = filters.reports;
+  return state.payments
+    .filter((p) => {
+      if (f.from && p.date < f.from) return false;
+      if (f.to && p.date > f.to) return false;
+      if (f.method && p.method !== f.method) return false;
+      return true;
+    })
+    .sort((a, b) => (a.date < b.date ? 1 : -1));
+}
+
+function renderReportBody() {
+  const f = filters.reports;
+  const summary = $('#reportSummary');
+  const body = $('#reportBody');
+
+  if (f.kind === 'bookings') {
+    const rows = reportBookings();
+    const total = sum(rows, (b) => b.total);
+    const paid = sum(rows, (b) => payState(b).paid);
+    const remaining = sum(rows, (b) => payState(b).remaining);
+    summary.innerHTML = `
+      <div class="sum-item"><span>عدد الحجوزات</span><strong>${rows.length}</strong></div>
+      <div class="sum-item"><span>إجمالي المبيعات</span><strong>${money(total)}</strong></div>
+      <div class="sum-item"><span>المحصّل</span><strong class="text-green">${money(paid)}</strong></div>
+      <div class="sum-item"><span>المتبقي</span><strong class="text-red">${money(remaining)}</strong></div>`;
+    body.innerHTML = `<table>
+      <thead><tr><th>الحجز</th><th>العميل</th><th>النوع</th><th>الوجهة</th><th>السفر</th><th>العودة</th>
+        <th class="num">أفراد</th><th class="num">الإجمالي</th><th class="num">المدفوع</th><th class="num">المتبقي</th><th>الحالة</th><th>الدفع</th></tr></thead>
+      <tbody>${rows.length ? rows.map((b) => {
+        const ps = payState(b);
+        return `<tr>
+          <td class="nowrap">${esc(b.ref)}</td>
+          <td>${esc(clientName(b.clientId))}</td>
+          <td class="nowrap">${TYPES[b.type]}</td>
+          <td>${esc(b.destination)}</td>
+          <td class="nowrap">${fmtDate(b.departDate)}</td>
+          <td class="nowrap">${fmtDate(b.returnDate)}</td>
+          <td class="num">${b.pax}</td>
+          <td class="num">${money(b.total)}</td>
+          <td class="num">${money(ps.paid)}</td>
+          <td class="num">${money(ps.remaining)}</td>
+          <td>${STATUS[b.status]}</td>
+          <td>${PAY_LABEL[ps.state]}</td>
+        </tr>`;
+      }).join('') : `<tr><td colspan="12"><div class="empty"><strong>لا توجد حجوزات في هذه الفترة</strong>غيّر الفترة أو حالة الدفع.</div></td></tr>`}</tbody>
+      ${rows.length ? `<tfoot><tr><td colspan="7">الإجمالي</td><td class="num">${money(total)}</td><td class="num">${money(paid)}</td><td class="num">${money(remaining)}</td><td colspan="2"></td></tr></tfoot>` : ''}
+    </table>`;
+  } else {
+    const rows = reportPayments();
+    const total = sum(rows, (p) => p.amount);
+    const byMethod = METHODS.map((m) => ({ m, v: sum(rows.filter((p) => p.method === m), (p) => p.amount) })).filter((x) => x.v > 0);
+    summary.innerHTML = `
+      <div class="sum-item"><span>عدد الدفعات</span><strong>${rows.length}</strong></div>
+      <div class="sum-item"><span>إجمالي المحصّل</span><strong>${money(total)}</strong></div>
+      ${byMethod.slice(0, 2).map((x) => `<div class="sum-item"><span>${x.m}</span><strong>${money(x.v)}</strong></div>`).join('')}
+      ${byMethod.length < 2 ? '<div class="sum-item"><span>—</span><strong>—</strong></div>'.repeat(2 - byMethod.length) : ''}`;
+    body.innerHTML = `<table>
+      <thead><tr><th>التاريخ</th><th>رقم الحجز</th><th>العميل</th><th>الوجهة</th><th class="num">المبلغ</th><th>طريقة الدفع</th><th>ملاحظة</th></tr></thead>
+      <tbody>${rows.length ? rows.map((p) => {
+        const b = state.bookings.find((x) => x.id === p.bookingId);
+        return `<tr>
+          <td class="nowrap">${fmtDate(p.date)}</td>
+          <td class="nowrap">${b ? esc(b.ref) : '—'}</td>
+          <td>${b ? esc(clientName(b.clientId)) : '—'}</td>
+          <td>${b ? esc(b.destination) : '—'}</td>
+          <td class="num">${money(p.amount)}</td>
+          <td>${esc(p.method)}</td>
+          <td class="muted">${esc(p.note || '—')}</td>
+        </tr>`;
+      }).join('') : `<tr><td colspan="7"><div class="empty"><strong>لا توجد مدفوعات في هذه الفترة</strong>غيّر الفترة أو طريقة الدفع.</div></td></tr>`}</tbody>
+      ${rows.length ? `<tfoot><tr><td colspan="4">إجمالي المدفوعات</td><td class="num">${money(total)}</td><td colspan="2"></td></tr></tfoot>` : ''}
+    </table>`;
+  }
+}
+
+/* ---------------- events ---------------- */
+document.addEventListener('click', (e) => {
+  const navBtn = e.target.closest('[data-view]');
+  if (navBtn && (navBtn.classList.contains('nav-item') || navBtn.classList.contains('tab-item') || navBtn.classList.contains('more-item'))) {
+    closeModal();
+    setView(navBtn.dataset.view);
+    return;
+  }
+
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  const action = btn.dataset.action;
+  const id = btn.dataset.id;
+
+  switch (action) {
+    case 'close-modal':
+      closeModal();
+      break;
+    case 'new-booking':
+      if (!state.clients.length) { toast('أضف عميلًا أولًا'); return; }
+      bookingForm(null);
+      break;
+    case 'new-booking-for': {
+      bookingForm(null);
+      const sel = $('#bookingForm') && $('#bookingForm').clientId;
+      if (sel) sel.value = id;
+      break;
+    }
+    case 'edit-booking': {
+      const b = state.bookings.find((x) => x.id === id);
+      if (b) bookingForm(b);
+      break;
+    }
+    case 'add-payment':
+      paymentForm(id);
+      break;
+    case 'cancel-booking': {
+      const b = state.bookings.find((x) => x.id === id);
+      if (!b) return;
+      confirmDialog('إلغاء الحجز ' + b.ref, `سيتم تحويل حالة الحجز (${clientName(b.clientId)} — ${b.destination}) إلى «ملغي». الدفعات المسجلة تبقى في السجل.`, 'تأكيد الإلغاء', () => {
+        b.status = 'cancelled';
+        save();
+        render();
+        toast('تم إلغاء الحجز ' + b.ref);
+      });
+      break;
+    }
+    case 'delete-payment': {
+      const p = state.payments.find((x) => x.id === id);
+      if (!p) return;
+      const b = state.bookings.find((x) => x.id === p.bookingId);
+      confirmDialog('حذف الدفعة', `سيتم حذف دفعة ${money(p.amount)}${b ? ' على الحجز ' + b.ref : ''}. هذا الإجراء يعدّل رصيد الحجز.`, 'حذف الدفعة', () => {
+        state.payments = state.payments.filter((x) => x.id !== id);
+        save();
+        render();
+        toast('تم حذف الدفعة');
+      });
+      break;
+    }
+    case 'new-client':
+      clientForm(null);
+      break;
+    case 'client-profile':
+      openClientProfile(id);
+      break;
+    case 'booking-payment':
+      openBookingPayment(id);
+      break;
+    case 'print-booking':
+      printBookingFile(id);
+      break;
+    case 'trip-add':
+      tripForm(null);
+      break;
+    case 'trip-edit':
+      tripForm(state.trips.find((t) => String(t.id) === String(id)));
+      break;
+    case 'trip-delete':
+      deleteTrip(id);
+      break;
+    case 'edit-client': {
+      const c = state.clients.find((x) => x.id === id);
+      if (c) clientForm(c);
+      break;
+    }
+    case 'client-bookings': {
+      const c = state.clients.find((x) => x.id === id);
+      if (!c) return;
+      filters.bookings = { q: c.name, type: '', status: '', pay: '', dest: '', from: '', to: '' };
+      setView('bookings');
+      break;
+    }
+    case 'goto-bookings':
+      filters.bookings = { q: '', type: '', status: '', pay: '', dest: '', from: '', to: '' };
+      setView('bookings');
+      break;
+    case 'report-kind':
+      filters.reports.kind = btn.dataset.kind;
+      renderReports();
+      break;
+    case 'print-report':
+      window.print();
+      break;
+    case 'clear-booking-filters':
+      filters.bookings = { q: '', type: '', status: '', pay: '', dest: '', from: '', to: '' };
+      renderBookings();
+      break;
+    case 'clear-payment-filters':
+      filters.payments = { from: '', to: '', method: '' };
+      renderPayments();
+      break;
+    case 'reset-demo':
+      confirmDialog('إعادة تعيين البيانات التجريبية', 'سيتم استبدال كل البيانات الحالية ببيانات العرض الأصلية (8 عملاء و12 حجزًا).', 'إعادة التعيين', () => {
+        state = seed();
+        save();
+        render();
+        toast('تمت إعادة تعيين البيانات التجريبية');
+      });
+      break;
+    case 'toggle-filters': {
+      const wrapEl = btn.closest('.filters');
+      const more = wrapEl && wrapEl.querySelector('.filter-more');
+      if (more) {
+        more.classList.toggle('open');
+        btn.textContent = more.classList.contains('open') ? 'إخفاء الفلاتر' : 'فلترة';
+      }
+      break;
+    }
+    case 'logout':
+      logout();
+      break;
+    case 'more-menu':
+      openMoreMenu();
+      break;
+    case 'export-backup':
+      exportBackup();
+      break;
+    case 'import-backup': {
+      const inp = $('#importFile');
+      if (inp) inp.click();
+      break;
+    }
+    case 'save-support': {
+      const form = $('#supportForm');
+      if (!form) return;
+      const data = Object.fromEntries(new FormData(form).entries());
+      state.settings.supportWhatsapp = (data.supportWhatsapp || '').trim();
+      state.settings.supportEmail = (data.supportEmail || '').trim();
+      state.settings.supportPhone = (data.supportPhone || '').trim();
+      state.settings.payment = {
+        vodafone: (data.payVodafone || '').trim(),
+        instapay: (data.payInstapay || '').trim(),
+        branchNote: (data.payBranchNote || '').trim()
+      };
+      save();
+      render();
+      toast('تم حفظ بيانات التواصل');
+      break;
+    }
+  }
+});
+
+document.addEventListener('change', (e) => {
+  if (e.target && e.target.id === 'importFile' && e.target.files && e.target.files[0]) {
+    importBackup(e.target.files[0]);
+    e.target.value = '';
+  }
+});
+
+$('#modalBackdrop').addEventListener('click', (e) => {
+  if (e.target.id === 'modalBackdrop') closeModal();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('#modalBackdrop').hidden) closeModal();
+  if (e.key === 'Enter' && !$('#modalBackdrop').hidden) {
+    const tag = (e.target.tagName || '').toLowerCase();
+    if (tag === 'textarea') return;
+    const primary = $('#modalFoot .btn-primary');
+    if (primary) { e.preventDefault(); primary.click(); }
+  }
+});
+
+$('#loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const data = new FormData(e.target);
+  const err = $('#loginError');
+  const btn = e.target.querySelector('button[type="submit"]');
+  if (btn) { btn.disabled = true; btn.dataset.txt = btn.textContent; btn.textContent = 'بنفحص الحساب…'; }
+  const res = await login(data.get('username'), data.get('password'));
+  if (btn) { btn.disabled = false; btn.textContent = btn.dataset.txt || 'دخول'; }
+  if (res && res.ok) {
+    err.classList.remove('show');
+    e.target.reset();
+    applyAuth();
+    await syncLoad();
+    setView('dashboard');
+  } else {
+    err.textContent = (res && res.message) || 'الإيميل/الموبايل أو كلمة المرور غير صحيحة';
+    err.classList.add('show');
+  }
+});
+
+document.addEventListener('click', (e) => {
+  const chip = e.target.closest('[data-fill]');
+  if (!chip) return;
+  const form = $('#loginForm');
+  if (!form) return;
+  form.username.value = chip.dataset.fill === 'employee' ? '' : (OFFICE_EMAIL || '');
+  $('#loginError').classList.remove('show');
+});
+
+$('#logoutBtn').addEventListener('click', logout);
+
+$('#quickAddBooking').addEventListener('click', () => {
+  if (!state.clients.length) { toast('أضف عميلًا أولًا'); return; }
+  bookingForm(null);
+});
+window.addEventListener('hashchange', () => {
+  const v = location.hash.replace('#', '');
+  if (VIEW_META[v] && v !== currentView) setView(v, false);
+});
+
+/* ---------------- init ---------------- */
+async function initApp() {
+  $('#todayChip').textContent = 'اليوم: ' + fmtDate(todayISO());
+  if (window.SB && SB.configured()) {
+    await SB.auth.init();
+    const me = SB.auth.session();
+    if (me && !session) {
+      try {
+        const prof = await SB.db.select('profiles', 'select=*&id=eq.' + me.user.id);
+        const p = prof && prof[0];
+        if (p && p.role === 'admin') {
+          session = { username: p.email || OFFICE_EMAIL, name: p.full_name || OFFICE_EMAIL, role: 'manager', label: 'مدير' };
+          try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (e) { /* ignore */ }
+        }
+      } catch (e) { /* ignore */ }
+    }
+  }
+  applyAuth();
+  if (session) {
+    const v = location.hash.replace('#', '');
+    setView(VIEW_META[v] ? v : 'dashboard', false);
+    await syncLoad();
+  }
+}
+
+/* ---------------- accounts & permissions ---------------- */
+const SESSION_KEY = 'traveldesk.session';
+const OFFICE_EMAIL = 'es12233566@gmail.com';
+const EMPLOYEE_PERMS = ['clients.add', 'clients.edit', 'bookings.add', 'bookings.edit', 'payments.add'];
+
+let session = readSession();
+
+function readSession() {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw);
+    if (!s || !s.name) return null;
+    return s;
+  } catch (e) { return null; }
+}
+function isManager() { return !!session && session.role === 'manager'; }
+function can(perm) {
+  if (!session) return false;
+  if (session.role === 'manager') return true;
+  return EMPLOYEE_PERMS.includes(perm);
+}
+
+/* الدخول بحساب المكتب الحقيقي (Supabase) — لازم الحساب يكون مدير */
+async function login(ident, password) {
+  const raw = String(ident || '').trim();
+  if (!raw || !password) return { ok: false, message: 'اكتب الإيميل أو الموبايل وكلمة المرور' };
+  if (!window.SB || !SB.configured()) return { ok: false, message: 'الاتصال بالسيرفر مش متظبط' };
+  const email = raw.includes('@') ? raw.toLowerCase() : SB.phoneToEmail(raw);
+  try {
+    await SB.auth.signIn(email, password);
+    const me = await SB.auth.refreshUser();
+    const prof = await SB.db.select('profiles', 'select=*&id=eq.' + me.id);
+    const p = prof && prof[0];
+    if (!p || p.role !== 'admin') {
+      await SB.auth.signOut();
+      return { ok: false, message: 'الحساب ده مش حساب مكتب.' };
+    }
+    session = { username: email, name: p.full_name || OFFICE_EMAIL, role: 'manager', label: 'مدير' };
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (e) { /* ignore */ }
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, message: 'البيانات غير صحيحة — راجع الإيميل وكلمة المرور.' };
+  }
+}
+function logout() {
+  session = null;
+  try { localStorage.removeItem(SESSION_KEY); } catch (e) { /* ignore */ }
+  try { if (window.SB) SB.auth.signOut(); } catch (e) { /* ignore */ }
+  closeModal();
+  applyAuth();
+}
+function applyAuth() {
+  const authed = !!session;
+  document.body.dataset.auth = authed ? 'in' : 'out';
+  $('#loginScreen').hidden = authed;
+  if (authed) {
+    $('#userName').textContent = session.name;
+    $('#userRole').textContent = session.role === 'manager' ? 'مدير — صلاحية كاملة' : 'موظف — إضافة ومدفوعات';
+    $('#userAvatar').textContent = session.name.slice(0, 1);
+    $$('.nav-item').forEach((b) => { b.hidden = !!(b.dataset.perm && !can(b.dataset.perm)); });
+  }
+}
+
+/* ---------------- backup ---------------- */
+function exportBackup() {
+  const payload = {
+    app: 'travel-desk',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    data: { clients: state.clients, bookings: state.bookings, payments: state.payments, settings: state.settings }
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `نسخة-احتياطية-${todayISO()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  state.meta.lastBackup = todayISO();
+  save();
+  render();
+  toast('تم تصدير نسخة احتياطية من البيانات');
+}
+function importBackup(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    let parsed;
+    try { parsed = JSON.parse(String(reader.result)); } catch (e) { toast('الملف غير صالح — لازم يكون ملف نسخة احتياطية'); return; }
+    const d = parsed && parsed.data;
+    if (!d || !Array.isArray(d.clients) || !Array.isArray(d.bookings) || !Array.isArray(d.payments)) {
+      toast('الملف غير صالح — بيانات النسخة غير مكتملة');
+      return;
+    }
+    confirmDialog('استيراد نسخة احتياطية', `الملف يحتوي على ${d.clients.length} عميل و${d.bookings.length} حجز. سيتم استبدال البيانات الحالية بالنسخة المستوردة.`, 'استيراد واستبدال', () => {
+      state = normalize({ clients: d.clients, bookings: d.bookings, payments: d.payments, settings: d.settings, meta: { lastBackup: state.meta.lastBackup } });
+      save();
+      render();
+      toast('تم استيراد النسخة الاحتياطية');
+    });
+  };
+  reader.readAsText(file);
+}
+
+/* ---------------- settings & support ---------------- */
+function renderSettings() {
+  $('#view-settings').innerHTML = `
+    <div class="settings-grid">
+      <div class="card">
+        <div class="card-head"><div><h2>حسابك</h2><p>الصلاحيات المرتبطة بالحساب الحالي</p></div></div>
+        <div class="card-body" style="padding-top:2px;padding-bottom:2px">
+          <div class="set-row"><span class="set-label">الاسم</span><span class="set-value">${esc(session.name)}</span></div>
+          <div class="set-row"><span class="set-label">اسم المستخدم</span><span class="set-value" dir="ltr">${esc(session.username)}</span></div>
+          <div class="set-row"><span class="set-label">الصلاحية</span><span class="set-value"><span class="badge ${isManager() ? 'badge-green' : 'badge-blue'}">${isManager() ? 'مدير — كل الصلاحيات' : 'موظف — إضافة وتسجيل مدفوعات'}</span></span></div>
+        </div>
+        <div class="card-body" style="padding-top:0">
+          <div class="btn-row"><button class="btn btn-sm" data-action="logout">تسجيل الخروج</button></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div><h2>النسخ الاحتياطي</h2><p>حفظ البيانات واسترجاعها</p></div></div>
+        <div class="card-body">
+          <div class="note-box">البيانات محفوظة <strong>على جهاز المكتب فقط</strong> بدون سيرفر. خُد نسخة احتياطية بانتظام واحفظها على <strong>فلاشة أو درايف</strong> — النسخة هي اللي بتحمي شغل المكتب لو الجهاز اتغير أو حصلت أي مشكلة.</div>
+          <div class="btn-row">
+            <button class="btn btn-primary btn-sm" data-action="export-backup">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 4v11"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></svg>
+              نسخة احتياطية
+            </button>
+            <button class="btn btn-sm" data-action="import-backup">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M5 19h14"/></svg>
+              استيراد
+            </button>
+            <input type="file" id="importFile" accept="application/json,.json" hidden>
+          </div>
+          <div class="set-row" style="margin-top:12px"><span class="set-label">آخر نسخة احتياطية</span><span class="set-value">${state.meta.lastBackup ? fmtDate(state.meta.lastBackup) : 'لم تُسجَّل بعد'}</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div><h2>بيانات التواصل للدعم</h2><p>تظهر في صفحة «الدعم»</p></div></div>
+        <div class="card-body">
+          <form class="set-form" id="supportForm">
+            <div class="field"><label>رقم واتساب الدعم</label><input name="supportWhatsapp" value="${esc(state.settings.supportWhatsapp)}" dir="ltr"></div>
+            <div class="field"><label>إيميل الدعم</label><input name="supportEmail" value="${esc(state.settings.supportEmail)}" dir="ltr"></div>
+            <div class="field full"><label>رقم الهاتف</label><input name="supportPhone" value="${esc(state.settings.supportPhone)}" dir="ltr"></div>
+            <div class="field"><label>فودافون كاش</label><input name="payVodafone" value="${esc(state.settings.payment.vodafone || '')}" dir="ltr"></div>
+            <div class="field"><label>إنستاباي</label><input name="payInstapay" value="${esc(state.settings.payment.instapay || '')}" dir="ltr"></div>
+            <div class="field full"><label>ملاحظة الدفع في الفرع</label><input name="payBranchNote" value="${esc(state.settings.payment.branchNote || '')}"></div>
+          </form>
+          <div class="btn-row"><button class="btn btn-sm" data-action="save-support">حفظ بيانات التواصل</button></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div><h2>البيانات</h2><p>حالة البيانات الحالية</p></div></div>
+        <div class="card-body" style="padding-top:2px;padding-bottom:2px">
+          <div class="set-row"><span class="set-label">عدد العملاء</span><span class="set-value">${state.clients.length}</span></div>
+          <div class="set-row"><span class="set-label">عدد الحجوزات</span><span class="set-value">${state.bookings.length}</span></div>
+          <div class="set-row"><span class="set-label">عدد الدفعات</span><span class="set-value">${state.payments.length}</span></div>
+        </div>
+        <div class="card-body" style="padding-top:0">
+          <div class="btn-row"><button class="btn btn-sm btn-danger" data-action="reset-demo">إعادة تعيين البيانات التجريبية</button></div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderSupport() {
+  const s = state.settings;
+  const waNumber = String(s.supportWhatsapp || '').replace(/\D/g, '');
+  const mailSubject = encodeURIComponent('استفسار عن برنامج إدارة الحجوزات');
+  $('#view-support').innerHTML = `
+    <div class="support-wrap">
+      <div class="card">
+        <div class="support-head">
+          <div class="support-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 13a8 8 0 0116 0v4a2.5 2.5 0 01-2.5 2.5H16"/><rect x="2.5" y="12" width="4" height="6" rx="1.6"/><rect x="17.5" y="12" width="4" height="6" rx="1.6"/></svg>
+          </div>
+          <div>
+            <h2>الدعم الفني</h2>
+            <p>أي مشكلة تتبعت وتترد في نفس اليوم. ابعتلنا على واتساب أو إيميل ومتابعة الحالة بتبدأ فورًا.</p>
+          </div>
+        </div>
+        <div class="support-list">
+          <a class="support-action" href="https://wa.me/${waNumber}" target="_blank" rel="noopener">
+            <span class="sa-icon sa-wa"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 00-8.5 15.2L2 22l4.9-1.4A10 10 0 1012 2zm0 18a8 8 0 01-4.1-1.1l-.3-.2-2.9.8.8-2.8-.2-.3A8 8 0 1112 20zm4.5-5.9c-.2-.1-1.4-.7-1.6-.8s-.4-.1-.5.1-.6.8-.8 1-.3.2-.5.1a6.6 6.6 0 01-1.9-1.2 7.2 7.2 0 01-1.3-1.7c-.1-.2 0-.4.1-.5l.4-.5.2-.4v-.4l-.7-1.7c-.2-.4-.4-.4-.5-.4h-.5a1 1 0 00-.7.3 2.9 2.9 0 00-.9 2.1 5 5 0 001.1 2.7 11 11 0 004.3 3.7c1.6.6 2.2.6 2.9.5a2.5 2.5 0 001.7-1.2 2.1 2.1 0 00.1-1.2c0-.1-.2-.2-.4-.3z"/></svg></span>
+            <span class="sa-text"><strong>واتساب</strong><span>${esc(s.supportPhone || s.supportWhatsapp)}</span></span>
+            <span class="sa-go">فتح المحادثة</span>
+          </a>
+          <a class="support-action" href="mailto:${esc(s.supportEmail)}?subject=${mailSubject}">
+            <span class="sa-icon sa-mail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M3.5 6.5L12 13l8.5-6.5"/></svg></span>
+            <span class="sa-text"><strong>إيميل</strong><span>${esc(s.supportEmail)}</span></span>
+            <span class="sa-go">إرسال رسالة</span>
+          </a>
+        </div>
+        <div class="support-foot">مواعيد الرد: كل يوم من 9 صباحًا حتى 9 مساءً — أي رسالة بعد الميعاد بتترد أول الصبح.</div>
+      </div>
+    </div>`;
+}
+
+/* ---------------- more menu (mobile) ---------------- */
+function openMoreMenu() {
+  const items = [
+    `<button class="more-item" data-view="trips"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 19l6-14 4 8 3-5 5 11z"/></svg>الرحلات</button>`,
+    can('reports') ? `<button class="more-item" data-view="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20V9M10 20V4M16 20v-7M22 20H2"/></svg>التقارير</button>` : '',
+    `<button class="more-item" data-view="support"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 13a8 8 0 0116 0v4a2.5 2.5 0 01-2.5 2.5H16"/><rect x="2.5" y="12" width="4" height="6" rx="1.6"/><rect x="17.5" y="12" width="4" height="6" rx="1.6"/></svg>الدعم</button>`,
+    can('settings') ? `<button class="more-item" data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M21.2 12h-2.4M5.2 12H2.8M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7M18.5 18.5l-1.7-1.7M7.2 7.2L5.5 5.5"/></svg>الإعدادات</button>` : '',
+    `<button class="more-item" data-action="logout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3"/><path d="M10 8l-4 4 4 4M6 12h9"/></svg>تسجيل الخروج</button>`
+  ].join('');
+  openModal('المزيد', `<div class="more-list">${items}</div>`, '');
+}
+
+/* ---------------- start ---------------- */
+initApp();
+
+/* =========================================================
+   مزامنة مع Supabase — المكتب بيقرأ الحجوزات والعملاء من السيرفر
+   ========================================================= */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+let SYNC_READY = false;
+let SNAP = null;
+
+function isoDate(s) { return s ? String(s).slice(0, 10) : ''; }
+function snapshot() {
+  return JSON.parse(JSON.stringify({
+    clients: state.clients, bookings: state.bookings,
+    payments: state.payments, trips: state.trips, settings: state.settings
+  }));
+}
+
+async function syncLoad() {
+  if (!window.SB || !SB.configured()) return false;
+  try {
+    const [customers, bookings, payments, trips, settingsRows] = await Promise.all([
+      SB.db.select('customers', 'select=*&order=created_at.desc'),
+      SB.db.select('bookings', 'select=*&order=created_at.desc'),
+      SB.db.select('payments', 'select=*&order=created_at.desc'),
+      SB.db.select('trips', 'select=*&order=sort.asc,created_at.asc'),
+      SB.db.select('settings', 'select=data&id=eq.1')
+    ]);
+    state.clients = (customers || []).map((c) => ({
+      id: c.id, name: c.name || '', phone: c.phone || '', email: c.email || '',
+      nationalId: c.national_id || '', notes: c.notes || '',
+      createdAt: isoDate(c.created_at), userId: c.user_id
+    }));
+    state.bookings = (bookings || []).map((b) => ({
+      id: b.id, ref: b.ref, clientId: b.customer_id, accountId: b.user_id,
+      type: b.trip_type, destination: b.trip_title, departDate: b.depart_date,
+      returnDate: null, pax: b.pax, total: Number(b.total), status: b.status,
+      notes: b.notes || '', createdAt: isoDate(b.created_at), source: 'website',
+      paymentMethod: b.payment_method, nationalId: b.national_id, branch: b.branch_visit,
+      paymentStatus: b.payment_status,
+      paymentProof: b.payment_proof_path ? { path: b.payment_proof_path } : null,
+      passport: b.passport_path ? { path: b.passport_path } : null
+    }));
+    state.payments = (payments || []).map((p) => ({
+      id: p.id, bookingId: p.booking_id, date: isoDate(p.created_at),
+      amount: Number(p.amount), method: p.method || '', note: p.note || ''
+    }));
+    state.trips = (trips || []).map((t) => ({
+      id: t.id, destination: t.destination, type: t.type, departDate: t.depart_date,
+      nights: t.nights, pricePerPerson: Number(t.price_per_person), seats: t.seats,
+      summary: t.summary || '', image: t.image_url || '', active: t.active
+    }));
+    if (settingsRows && settingsRows[0]) {
+      const d = settingsRows[0].data || {};
+      const pay = d.payment || {};
+      state.settings = {
+        supportWhatsapp: d.support_whatsapp || '',
+        supportPhone: d.support_phone || '',
+        supportEmail: d.support_email || '',
+        payment: { vodafone: pay.vodafone || '', instapay: pay.instapay || '', branchNote: pay.branch_note || '' }
+      };
+    }
+    SYNC_READY = true;
+    SNAP = snapshot();
+    render();
+    return true;
+  } catch (e) {
+    console.warn('sync load failed', e);
+    toast('مش قادر أقرا من السيرفر — بشتغل على النسخة المحلية');
+    return false;
+  }
+}
+
+function clientRow(c) {
+  return { name: c.name || null, phone: c.phone || null, email: c.email || null, national_id: c.nationalId || null, notes: c.notes || null };
+}
+function bookingRow(b) {
+  return {
+    customer_id: b.clientId && UUID_RE.test(b.clientId) ? b.clientId : null,
+    trip_id: b.tripId || null, trip_title: b.destination || null, trip_type: b.type || null,
+    depart_date: b.departDate || null, pax: Number(b.pax) || 1, total: Number(b.total) || 0,
+    customer_name: clientName(b.clientId), customer_phone: (clientById(b.clientId) || {}).phone || null,
+    national_id: b.nationalId || null, notes: b.notes || null,
+    branch_visit: b.branch !== false,
+    payment_method: b.paymentMethod || 'branch',
+    payment_status: b.paymentStatus || (payState(b).state === 'paid' ? 'paid' : 'unpaid'),
+    status: b.status || 'new'
+  };
+}
+function tripRow(t) {
+  return {
+    destination: t.destination || '—', type: t.type || 'tour', depart_date: t.departDate || null,
+    nights: Number(t.nights) || 0, price_per_person: Number(t.pricePerPerson) || 0,
+    seats: Number(t.seats) || 0, summary: t.summary || null,
+    image_url: t.image || null, active: t.active !== false, sort: Number(t.sort) || 0
+  };
+}
+
+async function syncPush() {
+  if (!window.SB || !SB.configured() || !SYNC_READY || !SNAP) return;
+  const cur = snapshot();
+  try {
+    /* ---- العملاء ---- */
+    for (const c of cur.clients) {
+      const before = SNAP.clients.find((x) => x.id === c.id);
+      if (!before) {
+        const row = await SB.db.insert('customers', clientRow(c));
+        if (row && row[0]) {
+          const newId = row[0].id;
+          const oldId = c.id;
+          state.bookings.forEach((b) => { if (b.clientId === oldId) b.clientId = newId; });
+          c.id = newId;
+        }
+      } else if (JSON.stringify(before) !== JSON.stringify(c) && UUID_RE.test(c.id)) {
+        await SB.db.update('customers', 'id=eq.' + c.id, clientRow(c));
+      }
+    }
+    for (const before of SNAP.clients) {
+      if (!cur.clients.some((c) => c.id === before.id) && UUID_RE.test(before.id)) {
+        await SB.db.remove('customers', 'id=eq.' + before.id);
+      }
+    }
+
+    /* ---- الحجوزات ---- */
+    for (const b of cur.bookings) {
+      const before = SNAP.bookings.find((x) => x.id === b.id);
+      if (!before) {
+        const row = await SB.db.insert('bookings', bookingRow(b));
+        if (row && row[0]) { b.id = row[0].id; b.ref = row[0].ref; }
+      } else if (JSON.stringify(before) !== JSON.stringify(b) && UUID_RE.test(b.id)) {
+        await SB.db.update('bookings', 'id=eq.' + b.id, bookingRow(b));
+      }
+    }
+    for (const before of SNAP.bookings) {
+      if (!cur.bookings.some((b) => b.id === before.id) && UUID_RE.test(before.id)) {
+        await SB.db.remove('bookings', 'id=eq.' + before.id);
+      }
+    }
+
+    /* ---- الدفعات ---- */
+    for (const p of cur.payments) {
+      const before = SNAP.payments.find((x) => x.id === p.id);
+      if (!before && p.bookingId && UUID_RE.test(p.bookingId)) {
+        const row = await SB.db.insert('payments', {
+          booking_id: p.bookingId, amount: Number(p.amount) || 0,
+          method: p.method || null, note: p.note || null
+        });
+        if (row && row[0]) p.id = row[0].id;
+      }
+    }
+    for (const before of SNAP.payments) {
+      if (!cur.payments.some((p) => p.id === before.id) && UUID_RE.test(before.id)) {
+        await SB.db.remove('payments', 'id=eq.' + before.id);
+      }
+    }
+
+    /* ---- الرحلات ---- */
+    for (const t of cur.trips) {
+      const before = SNAP.trips.find((x) => x.id === t.id);
+      if (!before) {
+        const row = await SB.db.insert('trips', tripRow(t));
+        if (row && row[0]) { t.id = row[0].id; if (row[0].image_url) t.image = row[0].image_url; }
+      } else if (JSON.stringify(before) !== JSON.stringify(t) && UUID_RE.test(t.id)) {
+        await SB.db.update('trips', 'id=eq.' + t.id, tripRow(t));
+      }
+    }
+    for (const before of SNAP.trips) {
+      if (!cur.trips.some((t) => t.id === before.id) && UUID_RE.test(before.id)) {
+        await SB.db.remove('trips', 'id=eq.' + before.id);
+      }
+    }
+
+    /* ---- الإعدادات ---- */
+    if (JSON.stringify(SNAP.settings) !== JSON.stringify(cur.settings)) {
+      await SB.db.update('settings', 'id=eq.1', {
+        data: {
+          office_name: 'مكتب الرحلات',
+          support_phone: cur.settings.supportPhone || '',
+          support_whatsapp: cur.settings.supportWhatsapp || '',
+          support_email: cur.settings.supportEmail || '',
+          payment: {
+            vodafone: (cur.settings.payment || {}).vodafone || '',
+            instapay: (cur.settings.payment || {}).instapay || '',
+            branch_note: (cur.settings.payment || {}).branchNote || ''
+          }
+        }
+      });
+    }
+    SNAP = snapshot();
+  } catch (e) {
+    console.warn('sync push failed', e);
+    toast('حصلت مشكلة في الحفظ على السيرفر: ' + (e.message || ''));
+  }
+}
+
+/* أي حفظ محلي يبعت للسيرفر */
+const _saveLocal = save;
+save = function () {
+  _saveLocal();
+  if (SYNC_READY) {
+    clearTimeout(save._t);
+    save._t = setTimeout(() => { syncPush(); }, 250);
+  }
+};
+
+/* =========================================================
+   ملف الحجز PDF (طباعة) — للمكتب
+   ========================================================= */
+function printBookingFile(id) {
+  const b = state.bookings.find((x) => x.id === id);
+  if (!b) return;
+  const c = clientById(b.clientId) || {};
+  const ps = payState(b);
+  const method = PAY_METHOD_LABEL[b.paymentMethod || 'branch'] || '—';
+  const rows = [
+    ['رقم الحجز', b.ref || '—'],
+    ['تاريخ الطلب', fmtDate(b.createdAt)],
+    ['العميل', c.name || clientName(b.clientId)],
+    ['الموبايل', c.phone || '—'],
+    ['الإيميل', c.email || '—'],
+    ['الرقم القومي', b.nationalId || c.nationalId || '—'],
+    ['الرحلة', b.destination || '—'],
+    ['النوع', TYPES[b.type] || '—'],
+    ['تاريخ السفر', fmtDate(b.departDate)],
+    ['عدد الأفراد', String(b.pax || 1)],
+    ['الإجمالي', money(ps.total)],
+    ['المدفوع', money(ps.paid)],
+    ['المتبقي', money(ps.remaining)],
+    ['طريقة الدفع', method],
+    ['حالة الدفع', PAY_LABEL[ps.state] || '—'],
+    ['حالة الحجز', STATUS[b.status] || b.status],
+    ['الذهاب للفرع', b.branch === false ? 'مش هيروح الفرع — صورة جواز مرفوعة' : 'هيروح الفرع'],
+    ['صورة الجواز', b.passport ? 'مرفوعة على السيرفر' : 'لا يوجد'],
+    ['إثبات الدفع', b.paymentProof ? 'مرفوع على السيرفر (مرجع: ' + (b.paymentProof.path || '—') + ')' : 'لا يوجد'],
+    ['ملاحظات', b.notes || '—']
+  ];
+  let host = document.getElementById('printSheet');
+  if (!host) { host = document.createElement('div'); host.id = 'printSheet'; document.body.appendChild(host); }
+  host.innerHTML = `
+    <div class="print-doc">
+      <div class="print-doc-head">
+        <div><strong>مكتب الرحلات</strong><span>ملف حجز</span></div>
+        <div class="print-doc-ref" dir="ltr">${esc(b.ref || '')}</div>
+      </div>
+      <table class="print-table">${rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>
+      <p class="print-doc-foot">تاريخ الطباعة: ${fmtDate(todayISO())} — مكتب الرحلات</p>
+    </div>`;
+  document.body.classList.add('printing-sheet');
+  window.print();
+  setTimeout(() => document.body.classList.remove('printing-sheet'), 800);
+}
+
+/* =========================================================
+   الرحلات — إضافة / تعديل / حذف (بتظهر للعميل فورًا)
+   ========================================================= */
+function tripImgSrc(t) {
+  if (!t.image) return '';
+  return /^https?:/.test(t.image) ? t.image : t.image;
+}
+
+function renderTripsView() {
+  const el = $('#view-trips');
+  if (!el) return;
+  const rows = state.trips || [];
+  const live = rows.filter((t) => t.active !== false).length;
+  el.innerHTML = `
+    <div class="view-head">
+      <div>
+        <h2>الرحلات</h2>
+        <p>${rows.length} رحلة · ${live} ظاهرة للعملاء — أي تعديل هنا يظهر على صفحة العميل على طول</p>
+      </div>
+      <button class="btn btn-primary" data-action="trip-add">+ إضافة رحلة</button>
+    </div>
+    <div class="card">
+      <table>
+        <thead><tr>
+          <th>الرحلة</th><th>النوع</th><th>السفر</th><th class="num">الليالي</th>
+          <th class="num">للفرد</th><th class="num">المقاعد</th><th>الحالة</th><th></th>
+        </tr></thead>
+        <tbody>
+          ${rows.length ? rows.map((t) => `<tr>
+            <td>
+              <div class="trip-cell">
+                ${tripImgSrc(t) ? `<img src="${esc(tripImgSrc(t))}" alt="" width="56" height="40" loading="lazy">` : '<span class="trip-noimg">—</span>'}
+                <div><div class="cell-main">${esc(t.destination || '—')}</div><div class="cell-sub">${esc((t.summary || '').slice(0, 48))}</div></div>
+              </div>
+            </td>
+            <td><span class="type-tag"><span class="type-dot ${TYPE_CLASS[t.type] || 'type-tour'}"></span>${TYPES[t.type] || '—'}</span></td>
+            <td class="nowrap">${fmtDate(t.departDate)}</td>
+            <td class="num">${t.nights || 0}</td>
+            <td class="num">${money(t.pricePerPerson)}</td>
+            <td class="num ${Number(t.seats) <= 0 ? 'text-red strong' : ''}">${t.seats || 0}</td>
+            <td><span class="badge ${t.active === false ? 'badge-gray' : 'badge-green'}">${t.active === false ? 'مخفية' : 'ظاهرة'}</span></td>
+            <td>
+              <div class="row-actions">
+                <button class="icon-btn" title="تعديل" data-action="trip-edit" data-id="${esc(t.id)}">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h4l10-10-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>
+                </button>
+                <button class="icon-btn" title="حذف" data-action="trip-delete" data-id="${esc(t.id)}">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
+                </button>
+              </div>
+            </td>
+          </tr>`).join('') : `<tr><td colspan="8"><div class="empty"><strong>مفيش رحلات</strong>اضغط «إضافة رحلة» وابدأ.</div></td></tr>`}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function tripForm(trip) {
+  const t = trip || { destination: '', type: 'tour', departDate: '', nights: 4, pricePerPerson: 0, seats: 10, summary: '', image: '', active: true };
+  openModal(trip ? 'تعديل رحلة' : 'إضافة رحلة', `
+    <form id="tripForm" class="form-grid" novalidate>
+      <div class="field full"><label>اسم الوجهة</label><input name="destination" value="${esc(t.destination)}" placeholder="مثال: أسوان" required></div>
+      <div class="field"><label>النوع</label>
+        <select name="type">
+          <option value="tour" ${t.type === 'tour' ? 'selected' : ''}>رحلة سياحية</option>
+          <option value="hotel" ${t.type === 'hotel' ? 'selected' : ''}>حجز فندق</option>
+          <option value="flight" ${t.type === 'flight' ? 'selected' : ''}>طيران</option>
+        </select>
+      </div>
+      <div class="field"><label>تاريخ السفر</label><input name="departDate" type="date" value="${esc(t.departDate || '')}"></div>
+      <div class="field"><label>عدد الليالي</label><input name="nights" type="number" min="0" value="${Number(t.nights) || 0}" inputmode="numeric"></div>
+      <div class="field"><label>السعر للفرد</label><input name="pricePerPerson" type="number" min="0" value="${Number(t.pricePerPerson) || 0}" inputmode="numeric"></div>
+      <div class="field"><label>المقاعد المتاحة</label><input name="seats" type="number" min="0" value="${Number(t.seats) || 0}" inputmode="numeric"></div>
+      <div class="field"><label>الحالة</label>
+        <select name="active"><option value="yes" ${t.active !== false ? 'selected' : ''}>ظاهرة للعملاء</option><option value="no" ${t.active === false ? 'selected' : ''}>مخفية</option></select>
+      </div>
+      <div class="field full"><label>وصف قصير</label><input name="summary" value="${esc(t.summary || '')}" placeholder="منتجع 5 نجوم — إفطار وعشاء"></div>
+      <div class="field full"><label>صورة الرحلة (بتتضغط تلقائيًا)</label>
+        <input type="file" accept="image/*" id="tripImageInput">
+        <div class="passport-preview" id="tripImagePreview">${tripImgSrc(t) ? `<img src="${esc(tripImgSrc(t))}" alt="" width="220" height="140">` : ''}</div>
+      </div>
+      <div class="form-error" id="tripError"></div>
+    </form>`, `<button class="btn btn-primary" id="tripSave">${trip ? 'حفظ التعديلات' : 'إضافة الرحلة'}</button>
+       <button class="btn" data-action="close-modal">إلغاء</button>`);
+
+  let newImage = null;
+  const input = $('#tripImageInput');
+  input.addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) { newImage = null; return; }
+    try {
+      const out = await compressImage(f, 1400, 0.75);
+      newImage = out;
+      $('#tripImagePreview').innerHTML = `<img src="${out.previewUrl}" alt="" width="220" height="140"><span>تم الضغط: ${Math.round(out.size / 1024)} كيلوبايت</span>`;
+    } catch (err) {
+      $('#tripImagePreview').innerHTML = '<span class="text-red">الصورة غير صالحة.</span>';
+    }
+  });
+
+  $('#tripSave').addEventListener('click', async () => {
+    const d = Object.fromEntries(new FormData($('#tripForm')).entries());
+    const errEl = $('#tripError');
+    const fail = (m) => { errEl.textContent = m; errEl.classList.add('show'); };
+    if (!String(d.destination || '').trim()) return fail('اكتب اسم الوجهة.');
+    if (Number(d.pricePerPerson) <= 0) return fail('اكتب سعر للفرد.');
+    const btn = $('#tripSave');
+    btn.disabled = true; btn.textContent = 'بنحفظ…';
+    try {
+      let imageUrl = t.image || '';
+      if (newImage) {
+        const path = 'trip-' + Date.now() + '.webp';
+        await SB.storage.upload('trip-images', path, newImage.blob, 'image/webp');
+        imageUrl = SB.storage.publicUrl('trip-images', path);
+      }
+      const payload = {
+        destination: String(d.destination).trim(),
+        type: d.type,
+        departDate: d.departDate || null,
+        nights: Number(d.nights) || 0,
+        pricePerPerson: Number(d.pricePerPerson) || 0,
+        seats: Number(d.seats) || 0,
+        summary: String(d.summary || '').trim(),
+        image: imageUrl,
+        active: d.active !== 'no'
+      };
+      if (trip) {
+        Object.assign(trip, payload);
+        save();
+        await syncPush();
+      } else {
+        const row = await SB.db.insert('trips', Object.assign(tripRow(payload), { sort: (state.trips.length + 1) }));
+        if (row && row[0]) {
+          state.trips.push({
+            id: row[0].id, destination: row[0].destination, type: row[0].type,
+            departDate: row[0].depart_date, nights: row[0].nights,
+            pricePerPerson: Number(row[0].price_per_person), seats: row[0].seats,
+            summary: row[0].summary || '', image: row[0].image_url || '', active: row[0].active
+          });
+        }
+      }
+      closeModal();
+      render();
+      toast(trip ? 'تم حفظ تعديلات الرحلة' : 'تمت إضافة الرحلة — ظاهرة للعملاء دلوقتي');
+    } catch (e) {
+      fail('مش قادر أحفظ: ' + (e.message || ''));
+      btn.disabled = false; btn.textContent = trip ? 'حفظ التعديلات' : 'إضافة الرحلة';
+    }
+  });
+}
+
+function deleteTrip(id) {
+  const t = state.trips.find((x) => String(x.id) === String(id));
+  if (!t) return;
+  confirmDialog('حذف الرحلة', `سيتم حذف «${t.destination}» نهائيًا ومش هتظهر للعملاء. الحجوزات القديمة عليها بتفضل زي ما هي.`, 'حذف الرحلة', async () => {
+    try {
+      if (UUID_RE.test(t.id)) await SB.db.remove('trips', 'id=eq.' + t.id);
+      state.trips = state.trips.filter((x) => String(x.id) !== String(id));
+      SNAP = snapshot();
+      render();
+      toast('تم حذف الرحلة');
+    } catch (e) {
+      toast('مش قادر أحذف الرحلة: ' + (e.message || ''));
+    }
+  });
+}
+</script>
 </body>
 </html>
