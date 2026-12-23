@@ -3223,8 +3223,9 @@ function tripForm(trip) {
     if (!f) { newImage = null; return; }
     try {
       const out = await compressImage(f, 1400, 0.75);
-      newImage = out;
-      $('#tripImagePreview').innerHTML = `<img src="${out.previewUrl}" alt="" width="220" height="140"><span>تم الضغط: ${Math.round(out.size / 1024)} كيلوبايت</span>`;
+      const blob = await (await fetch(out.dataUrl)).blob();
+      newImage = { blob, size: blob.size, previewUrl: out.dataUrl, width: out.width, height: out.height };
+      $('#tripImagePreview').innerHTML = `<img src="${out.dataUrl}" alt="" width="220" height="140"><span>تم الضغط: ${Math.round(blob.size / 1024)} كيلوبايت</span>`;
     } catch (err) {
       $('#tripImagePreview').innerHTML = '<span class="text-red">الصورة غير صالحة.</span>';
     }
