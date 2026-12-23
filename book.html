@@ -869,6 +869,10 @@ body.pub { background: #f4f6f9; }
 </head>
 <body class="pub">
 
+<div id="demoBanner" role="status" style="position:sticky;top:0;z-index:9999;background:#b3261e;color:#fff;font-weight:700;font-size:14px;line-height:1.6;padding:10px 14px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.18)">
+نسخة تجريبية — متحطش بيانات حقيقية ولا صور جواز حقيقية
+</div>
+
 <div class="splash" id="splash" aria-hidden="true">
   <div class="splash-inner">
     <div class="splash-logo" aria-hidden="true">
@@ -1550,6 +1554,7 @@ function openBooking(tripId) {
       <div class="field full" id="passportField" hidden>
         <label>صورة الجواز (بتتضغط تلقائيًا)</label>
         <input type="file" accept="image/*" id="passportInput">
+        <p class="demo-note">نسخة تجريبية: الصورة بتتقرأ هنا وبس ومش بتترفع ولا بتتحفظ على السيرفر — متحطش صورة جواز حقيقية.</p>
         <div class="passport-preview" id="passportPreview"></div>
       </div>
       <div class="field full"><label>طريقة الدفع</label>
@@ -1563,6 +1568,7 @@ function openBooking(tripId) {
       <div class="field full" id="proofField" hidden>
         <label>إثبات الدفع (سكرين شوت التحويل — بيتضغط تلقائيًا)</label>
         <input type="file" accept="image/*" id="proofInput">
+        <p class="demo-note">نسخة تجريبية: الصورة مش بتترفع ولا بتتحفظ — عينة للعرض بس.</p>
         <div class="passport-preview" id="proofPreview"></div>
       </div>
       <div class="field full"><label>ملاحظات (اختياري)</label>
@@ -1656,12 +1662,16 @@ async function submitRequest(t) {
     const stamp = Date.now();
     let passportPath = null;
     let proofPath = null;
-    if (passportImage) {
+    /* نسخة تجريبية: مفيش رفع للصور — بنسجّل إن العميل اختار عينة بس */
+    const DEMO = true;
+    if (passportImage) passportPath = DEMO ? 'demo:sample' : null;
+    if (proofImage) proofPath = DEMO ? 'demo:sample' : null;
+    if (!DEMO && passportImage) {
       if (!uid) throw new Error('الصور محتاجة جلسة — حدّث الصفحة وجرّب تاني.');
       passportPath = uid + '/passport-' + stamp + '.webp';
       await SB.storage.upload('passports', passportPath, passportImage.blob, 'image/webp');
     }
-    if (proofImage) {
+    if (!DEMO && proofImage) {
       if (!uid) throw new Error('الصور محتاجة جلسة — حدّث الصفحة وجرّب تاني.');
       proofPath = uid + '/proof-' + stamp + '.webp';
       await SB.storage.upload('proofs', proofPath, proofImage.blob, 'image/webp');
