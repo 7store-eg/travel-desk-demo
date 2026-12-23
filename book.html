@@ -1544,7 +1544,7 @@ function openBooking(tripId) {
       <div class="field"><label>عدد الأفراد</label>
         <input name="pax" type="number" min="1" max="${t.seats}" value="1" inputmode="numeric" required></div>
       <div class="field"><label>الإيميل (اختياري)</label>
-        <input name="email" value="${esc(c.email || p.email || '')}" type="email" dir="ltr"></div>
+        <input name="email" value="${esc(demoSafeEmail(c.email || p.email || ''))}" type="email" dir="ltr"></div>
       <div class="field full"><label>هتروح الفرع؟</label>
         <div class="branch-choice">
           <label class="radio-pill"><input type="radio" name="branch" value="yes" checked> هروح الفرع بنفسي</label>
@@ -1626,6 +1626,12 @@ function openBooking(tripId) {
   $('#sendRequest').addEventListener('click', () => submitRequest(t));
 }
 
+/** إيميل العرض التجريبي: العناوين اللي بيعملها الموقع لنفسه (p...@example.org) مش بتتبعت ولا بتظهر */
+function demoSafeEmail(v) {
+  const s = String(v || '').trim();
+  return /@example\.org$/i.test(s) ? '' : s;
+}
+
 async function submitRequest(t) {
   const form = $('#bookForm');
   const data = Object.fromEntries(new FormData(form).entries());
@@ -1681,7 +1687,7 @@ async function submitRequest(t) {
     const payload = {
       name,
       phone,
-      email: String(data.email || '').trim() || '',
+      email: demoSafeEmail(data.email),
       national_id: nationalId || '',
       trip_id: String(t.id),
       trip_title: t.destination,
