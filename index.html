@@ -3085,11 +3085,12 @@ async function login(ident, password) {
     const me = await SB.auth.refreshUser();
     const prof = await SB.db.select('profiles', 'select=*&id=eq.' + me.id);
     const p = prof && prof[0];
-    if (!p || p.role !== 'admin') {
+    if (!p || (p.role !== 'admin' && p.role !== 'demo')) {
       await SB.auth.signOut();
       return { ok: false, message: 'الحساب ده مش حساب مكتب.' };
     }
-    session = { username: email, name: p.full_name || OFFICE_EMAIL, role: 'manager', label: 'مدير' };
+    const isDemo = p.role === 'demo';
+    session = { username: email, name: isDemo ? 'حساب تجريبي' : (p.full_name || OFFICE_EMAIL), role: isDemo ? 'viewer' : 'manager', label: isDemo ? 'عرض فقط' : 'مدير' };
     try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (e) { /* ignore */ }
     return { ok: true };
   } catch (e) {
