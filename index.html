@@ -913,6 +913,10 @@ body.pub { background: #f4f6f9; }
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 19l6-14 4 8 3-5 5 11z"/></svg>
         <span>الرحلات</span>
       </button>
+      <button class="nav-item" data-view="messages">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 11.5a8.4 8.4 0 01-9 8.4 9.6 9.6 0 01-3.2-.6L3 21l1.7-4.6A8.4 8.4 0 0112 3.1a8.4 8.4 0 019 8.4z"/></svg>
+        <span>الرسائل والأتمتة</span>
+      </button>
       <button class="nav-item" data-view="payments">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2.5" y="6" width="19" height="12.5" rx="2.5"/><path d="M2.5 10.5h19"/><path d="M6 14.5h4"/></svg>
         <span>المدفوعات</span>
@@ -968,6 +972,7 @@ body.pub { background: #f4f6f9; }
     <section class="view" id="view-reports" aria-label="التقارير"></section>
     <section class="view" id="view-support" aria-label="الدعم"></section>
     <section class="view" id="view-trips" aria-label="الرحلات"></section>
+    <section class="view" id="view-messages" aria-label="الرسائل والأتمتة"></section>
     <section class="view" id="view-settings" aria-label="الإعدادات"></section>
   </main>
 
@@ -1261,6 +1266,337 @@ window.TRIPS_SEED = [
   { id: 't6', image: 'assets/img/dubai-4de5bbb8.webp', destination: 'دبي', type: 'flight', departDate: '2027-03-01', nights: 6, pricePerPerson: 21500, seats: 5, summary: 'طيران وفندق 4 نجوم' }
 ];
 </script>
+<script>
+/* =========================================================
+   الرسائل والأتمتة — قوالب + قواعد + سجل إرسال
+   بيشتغل مع نفس عميل Supabase اللي في لوحة المكتب
+   ========================================================= */
+(function () {
+  'use strict';
+
+  var EVENTS = [
+    { k: 'booking_created', t: 'حجز جديد', d: 'أول ما العميل يبعت طلب الحجز من الموقع' },
+    { k: 'payment_confirmed', t: 'تم تأكيد الدفع', d: 'لما المكتب يأكد إن الفلوس وصلت' },
+    { k: 'trip_reminder', t: 'تذكير قبل الرحلة', d: 'قبل السفر بـ ٤٨ ساعة' },
+    { k: 'booking_cancelled', t: 'إلغاء الحجز', d: 'لو الحجز اتلغى' }
+  ];
+  var CHANNELS = [
+    { k: 'email', t: 'إيميل العميل', h: 'بيتبعت تلقائي على الإيميل اللي كتبه في الفورم' },
+    { k: 'whatsapp', t: 'واتساب', h: 'بضغطة من العميل — مجاني' },
+    { k: 'telegram', t: 'تلجرام للمكتب', h: 'إشعار للمكتب أول ما يحصل الحدث' },
+    { k: 'site', t: 'إشعار في الموقع', h: 'بيبان للعميل في صفحته' }
+  ];
+  var PH = [
+    ['customer', 'اسم العميل'], ['ref', 'رقم الحجز'], ['trip', 'الرحلة'],
+    ['date', 'تاريخ السفر'], ['pax', 'عدد الأفراد'], ['total', 'الإجمالي'],
+    ['method', 'طريقة الدفع'], ['office', 'اسم المكتب'], ['phone', 'تليفون المكتب']
+  ];
+
+  var cfg = null, tab = 'tpl', cur = 'booking_created', logs = [], busy = false, loaded = false;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function sample() {
+    var o = (cfg && cfg.office) || {};
+    return {
+      customer: 'سارة أحمد', ref: 'TR-1042', trip: 'شرم الشيخ', date: '05/01/2027',
+      pax: '2', total: '17,000', method: 'فودافون كاش',
+      office: o.name || 'مكتب الرحلات', phone: o.phone || '01000000000'
+    };
+  }
+  function fill(tpl) {
+    var c = sample();
+    return String(tpl || '').replace(/\{\{(\w+)\}\}/g, function (_, k) { return c[k] != null ? c[k] : ''; });
+  }
+  function evLabel(k) {
+    var e = EVENTS.filter(function (x) { return x.k === k; })[0];
+    return e ? e.t : k;
+  }
+
+  /* ---------- data ---------- */
+  function rpc(fn, body) {
+    var C = window.SB_CONFIG || {};
+    var s = window.SB && SB.auth && SB.auth.session ? SB.auth.session() : null;
+    return fetch(C.url + '/rest/v1/rpc/' + fn, {
+      method: 'POST',
+      headers: {
+        apikey: C.anon,
+        Authorization: 'Bearer ' + (s && s.access_token ? s.access_token : C.anon),
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(body || {})
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var d = null; try { d = JSON.parse(t); } catch (e) { d = { raw: t }; }
+        if (!r.ok) throw new Error((d && (d.message || d.hint)) || ('HTTP ' + r.status));
+        return d;
+      });
+    });
+  }
+  function loadConfig() {
+    return SB.db.select('msg_config', 'select=*&id=eq.1').then(function (rows) {
+      cfg = (rows && rows[0] && rows[0].data) || {};
+      cfg.templates = cfg.templates || {};
+      cfg.rules = cfg.rules || {};
+      cfg.office = cfg.office || {};
+      cfg.mail = cfg.mail || {};
+      cfg.telegram = cfg.telegram || {};
+      EVENTS.forEach(function (e) {
+        if (!cfg.templates[e.k]) cfg.templates[e.k] = { title: '', body: '' };
+        if (!cfg.rules[e.k]) cfg.rules[e.k] = { on: true, channels: ['email', 'site'] };
+      });
+      loaded = true;
+      return cfg;
+    });
+  }
+  function saveConfig() {
+    return SB.db.upsert('msg_config', [{ id: 1, data: cfg, updated_at: new Date().toISOString() }], 'id');
+  }
+  function loadLog() {
+    return SB.db.select('msg_log', 'select=*&order=created_at.desc&limit=40').then(function (rows) {
+      logs = rows || []; return logs;
+    });
+  }
+
+  /* ---------- styles ---------- */
+  function styles() {
+    if (document.getElementById('msgStyles')) return;
+    var st = document.createElement('style');
+    st.id = 'msgStyles';
+    st.textContent = [
+      '.msg-wrap{display:flex;flex-direction:column;gap:14px}',
+      '.msg-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}',
+      '.msg-card{background:#fff;border:1px solid var(--line,#e2e7ef);border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start}',
+      '.msg-card .dot{width:9px;height:9px;border-radius:50%;margin-top:6px;flex:none}',
+      '.msg-card b{display:block;font-size:13px;color:var(--ink,#14213a)}',
+      '.msg-card span{font-size:11.5px;color:var(--muted,#6b7a90);line-height:1.6}',
+      '.msg-tabs{display:flex;gap:6px;background:#e9eef5;padding:5px;border-radius:12px;width:max-content;max-width:100%;flex-wrap:wrap}',
+      '.msg-tabs button{border:0;background:transparent;padding:8px 16px;border-radius:9px;font-size:13px;font-weight:600;color:#54657a;cursor:pointer}',
+      '.msg-tabs button.on{background:#fff;color:var(--brand,#103c5e);box-shadow:0 1px 3px rgba(16,60,94,.12)}',
+      '.msg-grid{display:grid;grid-template-columns:230px 1fr;gap:14px;align-items:start}',
+      '.msg-list{display:flex;flex-direction:column;gap:6px}',
+      '.msg-list button{text-align:right;border:1px solid var(--line,#e2e7ef);background:#fff;border-radius:11px;padding:10px 12px;cursor:pointer;font-family:inherit}',
+      '.msg-list button.on{border-color:var(--brand,#103c5e);background:#eef4fa}',
+      '.msg-list b{display:block;font-size:13px;color:var(--ink,#14213a)}',
+      '.msg-list span{font-size:11px;color:var(--muted,#6b7a90)}',
+      '.msg-editor{background:#fff;border:1px solid var(--line,#e2e7ef);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}',
+      '.msg-editor label{font-size:12px;font-weight:600;color:#54657a}',
+      '.msg-editor input[type=text],.msg-editor textarea{width:100%;border:1px solid var(--line,#e2e7ef);border-radius:10px;padding:9px 11px;font-family:inherit;font-size:13.5px;color:var(--ink,#14213a);background:#fbfcfe}',
+      '.msg-editor textarea{min-height:130px;line-height:1.8;resize:vertical}',
+      '.msg-chips{display:flex;flex-wrap:wrap;gap:6px}',
+      '.msg-chips button{border:1px dashed #c3d2e2;background:#f7fafd;color:#31506e;border-radius:8px;padding:4px 9px;font-size:11.5px;cursor:pointer;font-family:inherit}',
+      '.msg-prev{background:#e6f0e9;border-radius:14px;padding:12px;direction:rtl}',
+      '.msg-prev .bub{background:#fff;border-radius:12px 12px 12px 4px;padding:11px 13px;box-shadow:0 1px 2px rgba(0,0,0,.07);max-width:420px}',
+      '.msg-prev .bub .hd{display:flex;align-items:center;gap:8px;border-bottom:1px solid #eef3f7;padding-bottom:8px;margin-bottom:8px}',
+      '.msg-prev .bub img{width:26px;height:26px;border-radius:7px}',
+      '.msg-prev .bub .hd b{font-size:12.5px;color:#0f3d2e}',
+      '.msg-prev .bub .bd{white-space:pre-wrap;font-size:13px;line-height:1.85;color:#111b21}',
+      '.msg-prev .tme{font-size:10.5px;color:#6b7a90;text-align:left;margin-top:6px}',
+      '.msg-rules{display:flex;flex-direction:column;gap:10px}',
+      '.msg-rule{background:#fff;border:1px solid var(--line,#e2e7ef);border-radius:14px;padding:13px 14px}',
+      '.msg-rule .top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}',
+      '.msg-rule b{font-size:13.5px;color:var(--ink,#14213a)}',
+      '.msg-rule p{font-size:11.5px;color:var(--muted,#6b7a90);margin:2px 0 0}',
+      '.msg-ch{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}',
+      '.msg-ch label{display:flex;align-items:center;gap:6px;font-size:12px;background:#f5f8fb;border:1px solid var(--line,#e2e7ef);border-radius:9px;padding:6px 10px;cursor:pointer}',
+      '.msg-ch input{accent-color:#103c5e}',
+      '.sw{position:relative;width:44px;height:24px;flex:none}',
+      '.sw input{opacity:0;width:0;height:0}',
+      '.sw i{position:absolute;inset:0;background:#c9d4e0;border-radius:99px;transition:.18s;cursor:pointer}',
+      '.sw i:before{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:3px;right:3px;transition:.18s}',
+      '.sw input:checked + i{background:#1f7a5c}',
+      '.sw input:checked + i:before{transform:translateX(-20px)}',
+      '.msg-log{background:#fff;border:1px solid var(--line,#e2e7ef);border-radius:14px;overflow:hidden}',
+      '.msg-log table{width:100%;border-collapse:collapse;font-size:12px}',
+      '.msg-log th,.msg-log td{padding:9px 11px;text-align:right;border-bottom:1px solid #f0f4f8;vertical-align:top}',
+      '.msg-log th{background:#f7fafd;color:#54657a;font-weight:600;font-size:11.5px}',
+      '.msg-log .pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:600}',
+      '.pill.ok{background:#e6f4ee;color:#1f7a5c}.pill.q{background:#fbf0dd;color:#9a6417}.pill.no{background:#fbe9e9;color:#a13b3b}.pill.g{background:#e8f0f8;color:#31506e}',
+      '.msg-note{background:#fff7e8;border:1px solid #f3e0bb;border-radius:12px;padding:11px 13px;font-size:12px;color:#7a5a1c;line-height:1.8}',
+      '@media(max-width:760px){.msg-grid{grid-template-columns:1fr}.msg-list{flex-direction:row;overflow:auto;padding-bottom:4px}.msg-list button{min-width:150px}}'
+    ].join('');
+    document.head.appendChild(st);
+  }
+
+  /* ---------- render ---------- */
+  function render(el) {
+    styles();
+    el.innerHTML = '<div class="msg-wrap" id="msgWrap"><div class="msg-note">بنحمّل الإعدادات…</div></div>';
+    if (loaded) { paint(el); return; }
+    loadConfig().then(function () { paint(el); }).catch(function (e) {
+      el.querySelector('#msgWrap').innerHTML = '<div class="msg-note">مش قادر أقرا إعدادات الرسائل: ' + esc(e.message) + '</div>';
+    });
+  }
+
+  function paint(el) {
+    var o = cfg.office || {}, m = cfg.mail || {}, tg = cfg.telegram || {};
+    var wa = (typeof state !== 'undefined' && state.settings && state.settings.supportWhatsapp) || o.phone || '';
+    el.innerHTML =
+      '<div class="msg-wrap">' +
+      '<div class="msg-cards">' +
+        '<div class="msg-card"><span class="dot" style="background:#1f7a5c"></span><div><b>واتساب — المسار المجاني</b><span>العميل بيدوس «أكد على واتساب» فيتبعتله التأكيد مجانًا داخل نافذة ٢٤ ساعة.</span></div></div>' +
+        '<div class="msg-card"><span class="dot" style="background:' + (m.url ? '#1f7a5c' : '#a13b3b') + '"></span><div><b>إيميل تلقائي</b><span>' + (m.url ? 'مضبوط — بيتبعت على إيميل العميل فورًا.' : 'مش مضبوط — ضيف رابط الإرسال من تحت.') + '</span></div></div>' +
+        '<div class="msg-card"><span class="dot" style="background:' + (tg.token ? '#1f7a5c' : '#c9a227') + '"></span><div><b>تلجرام للمكتب</b><span>' + (tg.token ? 'مضبوط' : 'مش مضبوط — إشعارات المكتب بتتسجل بس مش بتتبعت.') + '</span></div></div>' +
+        '<div class="msg-card"><span class="dot" style="background:#1f7a5c"></span><div><b>إشعار في الموقع</b><span>بيبان للعميل في صفحته — مجاني وشغال.</span></div></div>' +
+      '</div>' +
+      '<div class="msg-tabs">' +
+        '<button data-mtab="tpl" class="' + (tab === 'tpl' ? 'on' : '') + '">القوالب</button>' +
+        '<button data-mtab="rules" class="' + (tab === 'rules' ? 'on' : '') + '">الأتمتة</button>' +
+        '<button data-mtab="log" class="' + (tab === 'log' ? 'on' : '') + '">سجل الإرسال</button>' +
+        '<button data-mtab="setup" class="' + (tab === 'setup' ? 'on' : '') + '">الإعداد</button>' +
+      '</div>' +
+      '<div id="msgBody"></div></div>';
+
+    el.querySelectorAll('[data-mtab]').forEach(function (b) {
+      b.addEventListener('click', function () { tab = b.dataset.mtab; paint(el); });
+    });
+    var body = el.querySelector('#msgBody');
+    if (tab === 'tpl') renderTpl(body, el);
+    else if (tab === 'rules') renderRules(body, el);
+    else if (tab === 'log') renderLog(body, el);
+    else renderSetup(body, el);
+  }
+
+  function renderTpl(body, el) {
+    var tpl = cfg.templates[cur] || { title: '', body: '' };
+    body.innerHTML =
+      '<div class="msg-grid">' +
+        '<div class="msg-list">' + EVENTS.map(function (e) {
+          return '<button data-ev="' + e.k + '" class="' + (cur === e.k ? 'on' : '') + '"><b>' + esc(e.t) + '</b><span>' + esc(e.d) + '</span></button>';
+        }).join('') + '</div>' +
+        '<div class="msg-editor">' +
+          '<div><label>عنوان الرسالة</label><input type="text" id="msgTitle" value="' + esc(tpl.title) + '"></div>' +
+          '<div><label>نص الرسالة</label><textarea id="msgBodyIn">' + esc(tpl.body) + '</textarea></div>' +
+          '<div><label>حطّ في النص أي حاجة من دول</label><div class="msg-chips">' +
+            PH.map(function (p) { return '<button data-ph="' + p[0] + '">{{' + p[0] + '}} — ' + esc(p[1]) + '</button>'; }).join('') +
+          '</div></div>' +
+          '<div class="msg-prev"><div class="bub">' +
+            '<div class="hd"><img src="' + esc((cfg.office && cfg.office.logo) || 'assets/logo.svg') + '" alt=""><b>' + esc((cfg.office && cfg.office.name) || 'مكتب الرحلات') + '</b></div>' +
+            '<div class="bd" id="msgPrev">' + esc(fill(tpl.body)) + '</div><div class="tme">دلوقتي ✓✓</div>' +
+          '</div></div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+            '<button class="btn btn-primary" id="msgSave">حفظ القالب</button>' +
+            '<button class="btn" id="msgTest">جرّب الرسالة</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    body.querySelectorAll('[data-ev]').forEach(function (b) {
+      b.addEventListener('click', function () { cur = b.dataset.ev; renderTpl(body, el); });
+    });
+    body.querySelectorAll('[data-ph]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var ta = body.querySelector('#msgBodyIn');
+        ta.value = ta.value + '{{' + b.dataset.ph + '}}';
+        body.querySelector('#msgPrev').textContent = fill(ta.value);
+        ta.focus();
+      });
+    });
+    body.querySelector('#msgBodyIn').addEventListener('input', function (e) {
+      body.querySelector('#msgPrev').textContent = fill(e.target.value);
+    });
+    body.querySelector('#msgSave').addEventListener('click', function () {
+      cfg.templates[cur] = {
+        title: body.querySelector('#msgTitle').value,
+        body: body.querySelector('#msgBodyIn').value
+      };
+      saveConfig().then(function () { toast('اتحفظ القالب'); }).catch(function (e) { toast('مش قادر أحفظ: ' + e.message); });
+    });
+    body.querySelector('#msgTest').addEventListener('click', function () { testSend(cur); });
+  }
+
+  function renderRules(body) {
+    body.innerHTML = '<div class="msg-rules">' + EVENTS.map(function (e) {
+      var r = cfg.rules[e.k] || { on: false, channels: [] };
+      return '<div class="msg-rule"><div class="top"><div><b>' + esc(e.t) + '</b><p>' + esc(e.d) + '</p></div>' +
+        '<label class="sw"><input type="checkbox" data-ron="' + e.k + '"' + (r.on ? ' checked' : '') + '><i></i></label></div>' +
+        '<div class="msg-ch">' + CHANNELS.map(function (c) {
+          var on = (r.channels || []).indexOf(c.k) >= 0;
+          return '<label title="' + esc(c.h) + '"><input type="checkbox" data-rch="' + e.k + ':' + c.k + '"' + (on ? ' checked' : '') + '>' + esc(c.t) + '</label>';
+        }).join('') + '</div></div>';
+    }).join('') + '<div class="msg-note">واتساب في المسار المجاني بس: الرسالة بتتبعت لما العميل يدوس الزرار في صفحة الحجز. القوالب المدفوعة من ميتا مقفولة لحد ما يبقى فيه كارت على الحساب.</div></div>';
+
+    body.querySelectorAll('[data-ron]').forEach(function (inp) {
+      inp.addEventListener('change', function () {
+        cfg.rules[inp.dataset.ron].on = inp.checked; persist();
+      });
+    });
+    body.querySelectorAll('[data-rch]').forEach(function (inp) {
+      inp.addEventListener('change', function () {
+        var p = inp.dataset.rch.split(':'), k = p[0], ch = p[1];
+        var arr = cfg.rules[k].channels || (cfg.rules[k].channels = []);
+        var i = arr.indexOf(ch);
+        if (inp.checked && i < 0) arr.push(ch);
+        if (!inp.checked && i >= 0) arr.splice(i, 1);
+        persist();
+      });
+    });
+    function persist() {
+      saveConfig().then(function () { toast('اتحفظت القواعد'); }).catch(function (e) { toast('مش قادر أحفظ: ' + e.message); });
+    }
+  }
+
+  function renderLog(body) {
+    body.innerHTML = '<div class="msg-log"><table><thead><tr><th>الوقت</th><th>الحدث</th><th>القناة</th><th>المستلم</th><th>الحالة</th></tr></thead><tbody>' +
+      (logs.length ? logs.map(function (l) {
+        var cls = l.status === 'delivered' ? 'ok' : (l.status === 'failed' ? 'no' : (l.status === 'queued' ? 'q' : 'g'));
+        var st = { delivered: 'وصلت', failed: 'فشلت', queued: 'في الطريق', skipped: 'متخطية', ready: 'جاهزة' }[l.status] || l.status;
+        return '<tr><td>' + esc(new Date(l.created_at).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })) + '</td>' +
+          '<td>' + esc(evLabel(l.event)) + '</td><td>' + esc(l.channel) + '</td><td dir="ltr" style="text-align:right">' + esc(l.recipient || '—') + '</td>' +
+          '<td><span class="pill ' + cls + '">' + esc(st) + '</span>' + (l.detail ? '<div style="font-size:10px;color:#8b98a8;margin-top:3px">' + esc(String(l.detail).slice(0, 70)) + '</div>' : '') + '</td></tr>';
+      }).join('') : '<tr><td colspan="5" style="text-align:center;color:#8b98a8;padding:22px">مفيش رسائل لسه</td></tr>') +
+      '</tbody></table></div>' +
+      '<div style="margin-top:10px"><button class="btn" id="msgLogRefresh">تحديث</button></div>';
+
+    body.querySelector('#msgLogRefresh').addEventListener('click', function () {
+      rpc('msg_log_refresh').catch(function () {}).then(function () { return loadLog(); }).then(function () { renderLog(body); });
+    });
+    rpc('msg_log_refresh').catch(function () {}).then(loadLog).then(function () { /* quiet refresh */ });
+  }
+
+  function renderSetup(body) {
+    var o = cfg.office || {}, m = cfg.mail || {}, tg = cfg.telegram || {};
+    body.innerHTML = '<div class="msg-editor">' +
+      '<div><label>اسم المكتب (بيظهر في الرسايل)</label><input type="text" id="ofName" value="' + esc(o.name || '') + '"></div>' +
+      '<div><label>تليفون المكتب</label><input type="text" id="ofPhone" value="' + esc(o.phone || '') + '" dir="ltr"></div>' +
+      '<div><label>لوجو المكتب (رابط صورة)</label><input type="text" id="ofLogo" value="' + esc(o.logo || '') + '" dir="ltr"></div>' +
+      '<div><label>رابط إرسال الإيميل (Apps Script / أي Webhook)</label><input type="text" id="ofMail" value="' + esc(m.url || '') + '" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec"></div>' +
+      '<div><label>توكن بوت تلجرام (اختياري)</label><input type="text" id="ofTg" value="' + esc(tg.token || '') + '" dir="ltr"></div>' +
+      '<div><label>رقم شات المكتب في تلجرام (chat_id)</label><input type="text" id="ofTgChat" value="' + esc(tg.chat_id || '') + '" dir="ltr"></div>' +
+      '<div><button class="btn btn-primary" id="ofSave">حفظ الإعداد</button></div>' +
+      '<div class="msg-note">الإيميل بيتبعت من الجيميل بتاع المكتب عن طريق سكربت جوجل مجاني — مش محتاج أي خدمة مدفوعة.</div>' +
+      '</div>';
+
+    body.querySelector('#ofSave').addEventListener('click', function () {
+      cfg.office = { name: body.querySelector('#ofName').value.trim(), phone: body.querySelector('#ofPhone').value.trim(), logo: body.querySelector('#ofLogo').value.trim() };
+      cfg.mail = { url: body.querySelector('#ofMail').value.trim() };
+      cfg.telegram = { token: body.querySelector('#ofTg').value.trim(), chat_id: body.querySelector('#ofTgChat').value.trim() };
+      saveConfig().then(function () { toast('اتحفظ الإعداد'); }).catch(function (e) { toast('مش قادر أحفظ: ' + e.message); });
+    });
+  }
+
+  /* ---------- test ---------- */
+  function testSend(ev) {
+    if (busy) return;
+    busy = true;
+    var c = sample();
+    c.email = (cfg.office && cfg.office.test_email) || '';
+    rpc('msg_send', { p_event: ev, p_ref: c.ref, p_ctx: c, p_test: true })
+      .then(function (r) {
+        busy = false;
+        toast('اتبعتت تجربة «' + evLabel(ev) + '» — شوف السجل');
+        if (tab === 'log') { loadLog().then(function () { paint(document.getElementById('view-messages')); }); }
+      })
+      .catch(function (e) { busy = false; toast('فشلت التجربة: ' + e.message); });
+  }
+
+  window.MSG = { render: render, reload: function () { loaded = false; } };
+})();
+
+</script>
 <script>'use strict';
 
 /* =========================================================
@@ -1285,6 +1621,7 @@ const VIEW_META = {
   payments: ['المدفوعات', 'كل الدفعات المسجلة على الحجوزات'],
   reports: ['التقارير', 'تقارير جاهزة للطباعة'],
   trips: ['الرحلات', 'الرحلات المعروضة على صفحة العميل'],
+  messages: ['الرسائل والأتمتة', 'قوالب الرسايل وقواعد الإرسال والسجل'],
   support: ['الدعم', 'التواصل مع الدعم الفني'],
   settings: ['الإعدادات', 'الحساب والنسخ الاحتياطي وبيانات الدعم']
 };
@@ -1472,6 +1809,12 @@ function setView(v, push = true) {
   window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
 }
 
+function renderMessages() {
+  const el = document.getElementById('view-messages');
+  if (window.MSG) { MSG.render(el); return; }
+  el.innerHTML = '<div class="card" style="padding:18px">مش قادر أحمّل وحدة الرسائل.</div>';
+}
+
 function render() {
   const map = {
     dashboard: renderDashboard,
@@ -1479,6 +1822,7 @@ function render() {
     clients: renderClients,
     payments: renderPayments,
     trips: renderTripsView,
+    messages: renderMessages,
     reports: renderReports,
     support: renderSupport,
     settings: renderSettings

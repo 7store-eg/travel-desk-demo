@@ -785,54 +785,6 @@ body.pub { background: #f4f6f9; }
   .report-foot { border-top: 1px solid #ccc; }
   a { color: #000; text-decoration: none; }
 }
-
-/* ===== حساب العميل والحجز (Supabase) ===== */
-.auth-tabs{display:flex;gap:6px;background:#eef3f7;border-radius:12px;padding:4px;margin:0 0 14px}
-.auth-tabs button{flex:1;border:0;background:transparent;padding:9px 6px;border-radius:9px;font-family:inherit;font-size:12.5px;font-weight:700;color:#456;cursor:pointer}
-.auth-tabs button.active{background:#fff;color:#103c5e;box-shadow:0 2px 6px rgba(16,60,94,.12)}
-.btn-google{width:100%;display:flex;align-items:center;justify-content:center;gap:9px;background:#fff;border:1.5px solid #dbe4ec;color:#1b2b3a;font-weight:700;padding:12px;border-radius:12px}
-.btn-google:hover{background:#f7fafc}
-.auth-hint{font-size:12px;color:#6b7d8d;margin:10px 2px 0;line-height:1.6}
-.pay-card{background:#f6fafc;border:1px solid #dbe7ef;border-radius:14px;padding:13px 14px}
-.pay-card-head{font-weight:800;color:#103c5e;font-size:13.5px;margin-bottom:9px}
-.pay-num{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #e2ebf2;border-radius:10px;padding:8px 10px;margin-bottom:7px;font-size:12.5px}
-.pay-num span{color:#6b7d8d}
-.pay-num b{font-size:14px;color:#0f2f4a;letter-spacing:.3px}
-.pay-num .btn{margin-inline-start:auto}
-.pay-line{font-size:12.5px;color:#3d5568;margin:0 0 8px;line-height:1.7}
-.pay-steps{margin:8px 0 0;padding-inline-start:18px;font-size:12.5px;color:#3d5568;line-height:1.9}
-.pay-steps li{margin-bottom:2px}
-.acc-pay{display:inline-block;margin-top:5px;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px}
-.acc-pay-unpaid{background:#fdecec;color:#b3261e}
-.acc-pay-proof{background:#fff4e0;color:#9a6400}
-.acc-pay-paid{background:#e8f6ee;color:#1a7f4b}
-
-/* ===== ملف الحجز للطباعة / PDF ===== */
-#printSheet{display:none}
-.print-doc{background:#fff;color:#0f2233;padding:8mm;font-family:'Cairo',Tahoma,Arial,sans-serif}
-.print-doc-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #103c5e;padding-bottom:8px;margin-bottom:12px}
-.print-doc-head strong{display:block;font-size:18px;color:#103c5e}
-.print-doc-head span{font-size:12px;color:#5a7286}
-.print-doc-ref{font-size:15px;font-weight:800;color:#103c5e}
-.print-table{width:100%;border-collapse:collapse;font-size:12px}
-.print-table th{width:32%;text-align:right;padding:6px 8px;background:#f2f6f9;border:1px solid #dbe6ee;font-weight:700;color:#274a63}
-.print-table td{padding:6px 8px;border:1px solid #dbe6ee;color:#12283a}
-.print-doc-foot{margin-top:12px;font-size:10.5px;color:#6b7d8d;text-align:center}
-@media print{
-  body.printing-sheet > *:not(#printSheet){display:none !important}
-  body.printing-sheet #printSheet{display:block !important}
-}
-
-/* ===== شاشة الرحلات ===== */
-.view-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
-.view-head h2{font-size:19px;color:#103c5e}
-.view-head p{font-size:12.5px;color:#6b7d8d;margin-top:3px}
-.trip-cell{display:flex;align-items:center;gap:9px}
-.trip-cell img{width:56px;height:40px;object-fit:cover;border-radius:7px;border:1px solid var(--line,#dbe6ee)}
-.trip-noimg{width:56px;height:40px;border-radius:7px;background:#eef3f7;display:inline-block}
-@media (max-width:640px){
-  .view-head .btn{width:100%}
-}
 </style>
 
 <style>
@@ -936,247 +888,6 @@ body.pub { background: #f4f6f9; }
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script defer>/* إعدادات الاتصال بـ Supabase — المفتاح ده عام (publishable) وآمن في المتصفح مع قواعد الحماية */
-window.SB_CONFIG = {
-  url: 'https://acdwyqvrrekyaqknxsgh.supabase.co',
-  anon: 'sb_publishable_ZiGQEkNLlHUqfDhmIBGuoA_Y-h1-879'
-};
-</script>
-<script defer>'use strict';
-
-/* =========================================================
-   عميل Supabase صغير (بدون مكتبات) — يستخدم في واجهة العميل ولوحة المكتب
-   ========================================================= */
-(function () {
-  const CFG = window.SB_CONFIG || {};
-  const BASE = String(CFG.url || '').replace(/\/$/, '');
-  const KEY = CFG.anon || '';
-  const SKEY = 'td.session.v1';
-
-  let session = null;
-  const listeners = [];
-
-  function configured() { return !!(BASE && KEY); }
-
-  function readSession() {
-    try {
-      const raw = localStorage.getItem(SKEY);
-      if (!raw) return null;
-      const s = JSON.parse(raw);
-      return s && s.access_token ? s : null;
-    } catch (e) { return null; }
-  }
-
-  function writeSession(s) {
-    session = s;
-    try {
-      if (s) localStorage.setItem(SKEY, JSON.stringify(s));
-      else localStorage.removeItem(SKEY);
-    } catch (e) { /* private mode */ }
-    listeners.forEach((f) => { try { f(session); } catch (e) { /* ignore */ } });
-  }
-
-  function adopt(tok) {
-    if (!tok || !tok.access_token) return null;
-    return {
-      access_token: tok.access_token,
-      refresh_token: tok.refresh_token || null,
-      expires_at: Date.now() + (Number(tok.expires_in) || 3600) * 1000,
-      user: tok.user || null
-    };
-  }
-
-  async function call(path, opts) {
-    opts = opts || {};
-    const headers = Object.assign({ apikey: KEY }, opts.headers || {});
-    if (opts.json !== false && opts.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
-    const r = await fetch(BASE + path, { method: opts.method || 'GET', headers, body: opts.body });
-    const txt = await r.text();
-    let data = null;
-    if (txt) { try { data = JSON.parse(txt); } catch (e) { data = { raw: txt }; } }
-    if (!r.ok) {
-      const msg = (data && (data.msg || data.message || data.error_description || data.error)) || ('HTTP ' + r.status);
-      const err = new Error(msg);
-      err.status = r.status;
-      err.data = data;
-      throw err;
-    }
-    return data;
-  }
-
-  async function auth(path, body) {
-    return call(path, { method: 'POST', body: JSON.stringify(body || {}) });
-  }
-
-  /* ---------- session ---------- */
-  async function ensureSession() {
-    if (!session) session = readSession();
-    if (!session) return null;
-    if (session.expires_at && session.expires_at - 60000 < Date.now() && session.refresh_token) {
-      try {
-        const tok = await auth('/auth/v1/token?grant_type=refresh_token', { refresh_token: session.refresh_token });
-        const next = adopt(tok);
-        if (next) { next.user = next.user || session.user; writeSession(next); return next; }
-      } catch (e) {
-        writeSession(null);
-        return null;
-      }
-    }
-    return session;
-  }
-
-  /* الرجوع من جوجل: التوكن بييجي في الهاش */
-  function absorbRedirect() {
-    if (!location.hash || location.hash.length < 3) return null;
-    const p = new URLSearchParams(location.hash.slice(1));
-    if (!p.get('access_token')) return null;
-    const s = adopt({
-      access_token: p.get('access_token'),
-      refresh_token: p.get('refresh_token'),
-      expires_in: p.get('expires_in')
-    });
-    if (s) {
-      writeSession(s);
-      history.replaceState(null, '', location.pathname + location.search);
-      return s;
-    }
-    return null;
-  }
-
-  /* ---------- auth api ---------- */
-  const authApi = {
-    configured,
-    session: () => session,
-    async init() {
-      absorbRedirect();
-      session = readSession();
-      if (session && (!session.user || !session.user.id)) {
-        try {
-          const u = await call('/auth/v1/user', { headers: { Authorization: 'Bearer ' + session.access_token } });
-          if (u && u.id) { session.user = u; writeSession(session); }
-        } catch (e) { /* ignore */ }
-      }
-      return session;
-    },
-    onChange(fn) { listeners.push(fn); },
-    async signUp(email, password, meta) {
-      const tok = await auth('/auth/v1/signup', { email, password, data: meta || {} });
-      if (!tok || !tok.access_token) throw new Error('تعذر إنشاء الحساب — جرّب تسجيل الدخول.');
-      const s = adopt(tok);
-      writeSession(s);
-      return s;
-    },
-    async signIn(email, password) {
-      const tok = await auth('/auth/v1/token?grant_type=password', { email, password });
-      const s = adopt(tok);
-      writeSession(s);
-      return s;
-    },
-    async signOut() {
-      const s = session || readSession();
-      writeSession(null);
-      if (s) { try { await call('/auth/v1/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + s.access_token } }); } catch (e) { /* ignore */ } }
-    },
-    google(redirectTo) {
-      const back = redirectTo || (location.origin + location.pathname + location.search);
-      location.href = BASE + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(back);
-    },
-    async refreshUser() {
-      const s = await ensureSession();
-      if (!s) return null;
-      const u = await call('/auth/v1/user', { headers: { Authorization: 'Bearer ' + s.access_token } });
-      s.user = u; writeSession(s);
-      return u;
-    }
-  };
-
-  /* ---------- data ---------- */
-  async function rest(path, opts) {
-    const s = await ensureSession();
-    opts = opts || {};
-    const headers = Object.assign({}, opts.headers || {});
-    if (s) headers.Authorization = 'Bearer ' + s.access_token;
-    return call('/rest/v1/' + path, Object.assign({}, opts, { headers }));
-  }
-
-  const db = {
-    select: (table, qs) => rest(table + '?' + (qs || 'select=*')),
-    insert(table, row) {
-      return rest(table, { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(row) });
-    },
-    update(table, qs, patch) {
-      return rest(table + '?' + qs, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify(patch) });
-    },
-    remove(table, qs) {
-      return rest(table + '?' + qs, { method: 'DELETE', headers: { Prefer: 'return=representation' } });
-    },
-    upsert(table, rows, onConflict) {
-      const qs = onConflict ? '?on_conflict=' + onConflict : '';
-      return rest(table + qs, {
-        method: 'POST',
-        headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
-        body: JSON.stringify(rows)
-      });
-    }
-  };
-
-  /* ---------- storage ---------- */
-  const storage = {
-    async upload(bucket, path, blob, contentType) {
-      const s = await ensureSession();
-      if (!s) throw new Error('لازم تسجل دخول الأول.');
-      const r = await fetch(BASE + '/storage/v1/object/' + bucket + '/' + path, {
-        method: 'POST',
-        headers: {
-          apikey: KEY,
-          Authorization: 'Bearer ' + s.access_token,
-          'Content-Type': contentType || blob.type || 'application/octet-stream',
-          'x-upsert': 'true'
-        },
-        body: blob
-      });
-      if (!r.ok) {
-        const t = await r.text();
-        throw new Error('رفع الصورة فشل: ' + t.slice(0, 120));
-      }
-      return path;
-    },
-    async signedUrl(bucket, path, expires) {
-      const s = await ensureSession();
-      if (!s) throw new Error('لازم تسجل دخول الأول.');
-      const d = await call('/storage/v1/object/sign/' + bucket + '/' + encodeURI(path), {
-        method: 'POST',
-        body: JSON.stringify({ expiresIn: expires || 3600 }),
-        headers: { Authorization: 'Bearer ' + s.access_token }
-      });
-      const raw = d && (d.signedURL || d.signedUrl);
-      return raw ? BASE + '/storage/v1' + raw : '';
-    },
-    /* بايتات الملف بمصادقة المستخدم — بترجع blob URL للعرض مباشرة */
-    async objectUrl(bucket, path) {
-      const s = await ensureSession();
-      if (!s) throw new Error('لازم تسجل دخول الأول.');
-      const r = await fetch(BASE + '/storage/v1/object/authenticated/' + bucket + '/' + encodeURI(path), {
-        headers: { apikey: KEY, Authorization: 'Bearer ' + s.access_token }
-      });
-      if (!r.ok) throw new Error('مش قادر أفتح الملف (' + r.status + ')');
-      const blob = await r.blob();
-      return URL.createObjectURL(blob);
-    },
-    publicUrl(bucket, path) {
-      return BASE + '/storage/v1/object/public/' + bucket + '/' + encodeURI(path);
-    }
-  };
-
-  function phoneToEmail(phone) {
-    const digits = String(phone || '').replace(/[^\d]/g, '');
-    return 'p' + digits + '@example.org';
-  }
-  function phoneDigits(phone) { return String(phone || '').replace(/[^\d]/g, ''); }
-
-  window.SB = { auth: authApi, db, storage, phoneToEmail, phoneDigits, configured, _call: call };
-})();
-</script>
 <script defer>/* بيانات الرحلات المتاحة — مشتركة بين واجهة العميل ولوحة المكتب */
 window.TRIPS_SEED = [
   { id: 't1', image: 'assets/img/sharm-fb1267ce.webp', destination: 'شرم الشيخ', type: 'tour', departDate: '2027-01-05', nights: 5, pricePerPerson: 8500, seats: 12, summary: 'منتجع 5 نجوم — إفطار وعشاء — رحلة بحرية' },
@@ -1190,48 +901,92 @@ window.TRIPS_SEED = [
 <script defer>'use strict';
 
 /* =========================================================
-   واجهة العميل — الرحلات والحجز
-   البيانات من Supabase (حساب العميل + الحجز + صور الجواز والإثبات)
+   واجهة العميل — احجز رحلتك
+   تقرأ وتحفظ في نفس مخزن بيانات المكتب (localStorage)
    ========================================================= */
 
-const $ = (sel, root = document) => root.querySelector(sel);
-const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
-const moneyFmt = new Intl.NumberFormat('en-US');
-const money = (n) => moneyFmt.format(Math.round(Number(n) || 0)) + ' ج.م';
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const KEY = 'traveldesk.v1';
 const TYPES = { tour: 'رحلة سياحية', hotel: 'حجز فندق', flight: 'طيران' };
 const TYPE_CLASS = { tour: 'type-tour', hotel: 'type-hotel', flight: 'type-flight' };
-const STATUS_LABEL = { new: 'جديد', confirmed: 'مؤكد', completed: 'مكتمل', cancelled: 'ملغي' };
-const PAY_LABEL = { unpaid: 'لم يتم الدفع', proof: 'بانتظار تأكيد الدفع', paid: 'مدفوع' };
-const METHOD_LABEL = { branch: 'الدفع في الفرع', vodafone: 'فودافون كاش', instapay: 'إنستاباي' };
 
-let TRIPS = [];
-let SETTINGS = { payment: {} };
-let ME = null;              // { user, profile, customer }
-let PENDING_TRIP = null;    // رحلة مستنية بعد تسجيل الدخول
-let passportImage = null;
-let proofImage = null;
+const $ = (sel, root = document) => root.querySelector(sel);
+const moneyFmt = new Intl.NumberFormat('en-US');
+const money = (n) => moneyFmt.format(Math.round(Number(n) || 0)) + ' ج.م';
+const uid = (p) => p + '-' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-function fmtDate(iso) {
-  if (!iso) return '—';
-  const [y, m, d] = String(iso).split('-');
-  return `${d}/${m}/${y}`;
-}
 function todayISO() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
-function toast(msg, ms = 2600) {
-  const el = $('#toast');
-  if (!el) return;
-  el.textContent = msg;
-  el.classList.add('show');
-  clearTimeout(toast._t);
-  toast._t = setTimeout(() => el.classList.remove('show'), ms);
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const [y, m, d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+function addDays(iso, days) {
+  const d = new Date(iso + 'T00:00:00');
+  d.setDate(d.getDate() + Number(days || 0));
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-/* ضغط أي صورة قبل الرفع (WebP بحد أقصى 1200px) */
-function compressImage(file, maxSide = 1200, quality = 0.72) {
+/* ---------------- state ---------------- */
+function loadState() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (s && Array.isArray(s.bookings)) {
+        s.clients = Array.isArray(s.clients) ? s.clients : [];
+        s.payments = Array.isArray(s.payments) ? s.payments : [];
+        s.trips = Array.isArray(s.trips) && s.trips.length ? s.trips : (window.TRIPS_SEED || []).slice();
+        s.accounts = Array.isArray(s.accounts) ? s.accounts : [];
+        return s;
+      }
+    }
+  } catch (e) { /* ignore */ }
+  const fresh = {
+    clients: [], bookings: [], payments: [], accounts: [],
+    trips: (window.TRIPS_SEED || []).slice(),
+    meta: { lastBackup: null },
+    settings: { supportWhatsapp: '201016311869', supportPhone: '01016311869', supportEmail: 'es12233566@gmail.com', payment: { vodafone: '01027003721', instapay: 'abdoessam780@instapay', branchNote: 'هتدفع في الفرع عند وصولك، والمكتب بيأكد الدفع بعد كده.' } }
+  };
+  try { localStorage.setItem(KEY, JSON.stringify(fresh)); } catch (e) { /* ignore */ }
+  return fresh;
+}
+let state = loadState();
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+}
+
+function nextRef() {
+  const nums = state.bookings.map((b) => parseInt(String(b.ref).replace(/\D/g, ''), 10) || 0);
+  return 'TR-' + (Math.max(1000, ...nums) + 1);
+}
+
+/* ---------------- customer account ---------------- */
+const ACC_KEY = 'traveldesk.account';
+
+function currentAccount() {
+  try {
+    const id = localStorage.getItem(ACC_KEY);
+    if (!id) return null;
+    return (state.accounts || []).find((a) => a.id === id) || null;
+  } catch (e) { return null; }
+}
+function setAccount(id) {
+  try { if (id) localStorage.setItem(ACC_KEY, id); else localStorage.removeItem(ACC_KEY); } catch (e) { /* ignore */ }
+  renderAccountBtn();
+}
+function renderAccountBtn() {
+  const btn = document.getElementById('accountBtn');
+  if (!btn) return;
+  const acc = currentAccount();
+  btn.textContent = acc ? acc.name.split(' ')[0] + ' — حسابي' : 'دخول / حساب جديد';
+}
+
+/* ضغط أي صورة قبل الحفظ (WebP بحد أقصى 1000px) */
+function compressImage(file, maxSide = 1000, quality = 0.7) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     const url = URL.createObjectURL(file);
@@ -1243,10 +998,7 @@ function compressImage(file, maxSide = 1200, quality = 0.72) {
       c.width = w; c.height = h;
       c.getContext('2d').drawImage(img, 0, 0, w, h);
       URL.revokeObjectURL(url);
-      c.toBlob((blob) => {
-        if (!blob) return reject(new Error('compress'));
-        resolve({ blob, width: w, height: h, previewUrl: URL.createObjectURL(blob), size: blob.size });
-      }, 'image/webp', quality);
+      resolve({ dataUrl: c.toDataURL('image/webp', quality), width: w, height: h });
     };
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image')); };
     img.src = url;
@@ -1254,47 +1006,21 @@ function compressImage(file, maxSide = 1200, quality = 0.72) {
 }
 
 /* ---------------- trips ---------------- */
-async function loadTrips() {
-  try {
-    const rows = await SB.db.select('trips', 'select=*&active=eq.true&order=sort.asc,created_at.asc');
-    TRIPS = (rows || []).map((t) => ({
-      id: t.id,
-      image: t.image_url || '',
-      destination: t.destination,
-      type: t.type,
-      departDate: t.depart_date,
-      nights: t.nights,
-      pricePerPerson: Number(t.price_per_person),
-      seats: t.seats,
-      summary: t.summary || ''
-    }));
-  } catch (e) {
-    TRIPS = (window.TRIPS_SEED || []).slice();
-    console.warn('trips fallback', e);
-  }
-  if (!TRIPS.length) TRIPS = (window.TRIPS_SEED || []).slice();
-}
-
 function renderTrips() {
+  const trips = state.trips || [];
   const el = $('#trips');
-  if (!el) return;
-  const count = TRIPS.filter((t) => t.seats > 0).length;
-  const cEl = $('#tripsCount');
-  if (cEl) cEl.textContent = count;
-  el.setAttribute('aria-busy', 'false');
-  el.innerHTML = TRIPS.map((t) => {
+  $('#tripsCount').textContent = trips.filter((t) => t.seats > 0).length;
+  el.innerHTML = trips.map((t) => {
     const soldOut = !t.seats || t.seats <= 0;
-    const img = t.image || '';
-    const src = /^https?:/.test(img) ? img : img;
     return `<article class="trip-card ${soldOut ? 'sold-out' : ''}">
-      ${src ? `<img class="trip-img" src="${esc(src)}" width="800" height="500" alt="${esc(t.destination)}" loading="lazy" decoding="async">` : ''}
+      ${t.image ? `<img class="trip-img" src="${t.image}" width="800" height="500" alt="${esc(t.destination)}" loading="lazy" decoding="async">` : ''}
       <div class="trip-body">
       <div class="trip-top">
-        <span class="type-tag"><span class="type-dot ${TYPE_CLASS[t.type] || 'type-tour'}"></span>${TYPES[t.type] || ''}</span>
+        <span class="type-tag"><span class="type-dot ${TYPE_CLASS[t.type]}"></span>${TYPES[t.type] || ''}</span>
         <span class="badge ${soldOut ? 'badge-red' : 'badge-green'}">${soldOut ? 'اكتمل العدد' : t.seats + ' مكان متاح'}</span>
       </div>
       <h3 class="trip-title">${esc(t.destination)}</h3>
-      <p class="trip-summary">${esc(t.summary)}</p>
+      <p class="trip-summary">${esc(t.summary || '')}</p>
       <ul class="trip-meta">
         <li><span>السفر</span><strong>${fmtDate(t.departDate)}</strong></li>
         <li><span>المدة</span><strong>${t.nights} ليالٍ</strong></li>
@@ -1302,14 +1028,14 @@ function renderTrips() {
       </ul>
       <div class="trip-foot">
         <div class="trip-price"><strong>${money(t.pricePerPerson)}</strong><span>للفرد</span></div>
-        <button class="btn btn-primary" data-book="${esc(t.id)}" ${soldOut ? 'disabled' : ''}>${soldOut ? 'غير متاح' : 'احجز الرحلة'}</button>
+        <button class="btn btn-primary" data-book="${t.id}" ${soldOut ? 'disabled' : ''}>${soldOut ? 'غير متاح' : 'احجز الرحلة'}</button>
       </div>
       </div>
     </article>`;
   }).join('');
 }
 
-/* ---------------- sheet ---------------- */
+/* ---------------- sheets ---------------- */
 function openSheet(title, body, foot) {
   $('#bookTitle').textContent = title;
   $('#bookBody').innerHTML = body;
@@ -1317,199 +1043,130 @@ function openSheet(title, body, foot) {
   $('#bookBackdrop').hidden = false;
   document.body.style.overflow = 'hidden';
 }
-function closeSheet() {
-  $('#bookBackdrop').hidden = true;
-  document.body.style.overflow = '';
-  passportImage = null;
-  proofImage = null;
-}
 
-/* ---------------- account / auth ---------------- */
-function renderAccountBtn() {
-  const btn = document.getElementById('accountBtn');
-  if (!btn) return;
-  const name = (ME && (ME.customer?.name || ME.profile?.full_name || ME.user?.email)) || '';
-  btn.textContent = ME ? (String(name).split(' ')[0] || 'حسابي') + ' — حسابي' : 'دخول / حساب جديد';
-}
-
-async function loadMe() {
-  const s = SB.auth.session();
-  if (!s || !s.user) { ME = null; renderAccountBtn(); return null; }
-  try {
-    const prof = await SB.db.select('profiles', 'select=*&id=eq.' + s.user.id);
-    const cust = await SB.db.select('customers', 'select=*&user_id=eq.' + s.user.id);
-    ME = { user: s.user, profile: (prof && prof[0]) || null, customer: (cust && cust[0]) || null };
-  } catch (e) {
-    ME = { user: s.user, profile: null, customer: null };
-  }
-  renderAccountBtn();
-  return ME;
-}
-
-const AUTH_TABS = [
-  ['google', 'جوجل'],
-  ['email', 'الإيميل'],
-  ['phone', 'الموبايل']
-];
-
-function openAuth(mode, tab) {
+function openAuth(mode) {
   const isLogin = mode !== 'register';
-  const active = tab || 'google';
   openSheet(isLogin ? 'تسجيل الدخول' : 'حساب جديد', `
     <div class="auth-switch">
       <button class="${isLogin ? 'active' : ''}" data-auth="login">دخول</button>
       <button class="${isLogin ? '' : 'active'}" data-auth="register">حساب جديد</button>
     </div>
-    <div class="auth-tabs">
-      ${AUTH_TABS.map(([k, label]) => `<button data-tab="${k}" class="${k === active ? 'active' : ''}">${label}</button>`).join('')}
-    </div>
-    <div id="authPane"></div>
-    <p class="book-note">الحساب بيخلي المكتب يشوف بياناتك وحجوزاتك، وتقدر تتابع حالة الدفع من «حسابي».</p>
-  `, `<button class="btn" id="authCancel">إلغاء</button>`);
-
-  $('#authCancel').addEventListener('click', () => { PENDING_TRIP = null; closeSheet(); });
-  $$('[data-auth]').forEach((b) => b.addEventListener('click', () => openAuth(b.dataset.auth, active)));
-  $$('[data-tab]').forEach((b) => b.addEventListener('click', () => openAuth(mode, b.dataset.tab)));
-  renderAuthPane(isLogin, active);
-}
-
-function renderAuthPane(isLogin, tab) {
-  const pane = $('#authPane');
-  if (!pane) return;
-  if (tab === 'google') {
-    pane.innerHTML = `
-      <button class="btn btn-google" id="googleBtn">
-        <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.6 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.2 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-2.8-.4-4.1H24v8.4h12.5c-.3 2.1-1.6 5.2-4.6 7.3l7.6 5.9c4.4-4.1 6.6-10.1 6.6-17.5z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.5-.8-3.1-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.8-5.8l-7.6-5.9c-2 1.4-4.8 2.4-8.2 2.4-6.4 0-11.7-3.7-13.6-9.9l-7.8 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
-        الدخول بحساب جوجل
-      </button>
-      <p class="auth-hint">أسهل طريقة — من غير كود ومن غير باسورد.</p>`;
-    $('#googleBtn').addEventListener('click', () => SB.auth.google());
-    return;
-  }
-  const isEmail = tab === 'email';
-  pane.innerHTML = `
     <form id="authForm" class="form-grid" novalidate>
-      ${isLogin ? '' : `<div class="field full"><label>الاسم بالكامل</label><input name="name" autocomplete="name" required></div>`}
-      <div class="field full">
-        <label>${isEmail ? 'الإيميل' : 'رقم الموبايل'}</label>
-        <input name="ident" ${isEmail ? 'type="email" autocomplete="email"' : 'inputmode="tel" autocomplete="tel"'} dir="ltr" placeholder="${isEmail ? 'name@example.com' : '01xxxxxxxxx'}" required>
-      </div>
-      <div class="field full"><label>كلمة المرور</label><input name="password" type="password" dir="ltr" minlength="6" required></div>
+      ${isLogin ? '' : `<div class="field full"><label>الاسم بالكامل</label><input name="name" required></div>`}
+      <div class="field ${isLogin ? 'full' : ''}"><label>${isLogin ? 'الموبايل أو الإيميل' : 'رقم الموبايل'}</label><input name="phone" dir="ltr" placeholder="${isLogin ? '01xxxxxxxxx أو name@mail.com' : '01xxxxxxxxx'}"></div>
+      <div class="field ${isLogin ? 'full' : ''}"><label>كلمة المرور</label><input name="password" type="password" dir="ltr" required></div>
+      ${isLogin ? '' : `<div class="field"><label>الإيميل (اختياري)</label><input name="email" type="email" dir="ltr"></div>
+      <div class="field"><label>الرقم القومي (اختياري)</label><input name="nationalId" inputmode="numeric" maxlength="14" dir="ltr"></div>`}
       <div class="form-error" id="authError"></div>
     </form>
-    <p class="auth-hint">${isLogin ? 'لو نسيت كلمة المرور، المكتب يقدر يعملها لك من جديد.' : 'كلمة مرور من 6 حروف أو أرقام على الأقل.'}</p>`;
-  const foot = $('#bookFoot');
-  foot.innerHTML = `<button class="btn btn-primary" id="authSubmit">${isLogin ? 'دخول' : 'إنشاء الحساب'}</button>
-    <button class="btn" id="authCancel2">إلغاء</button>`;
-  $('#authCancel2').addEventListener('click', () => { PENDING_TRIP = null; closeSheet(); });
-  $('#authSubmit').addEventListener('click', () => doAuth(isLogin, isEmail));
-}
+    <p class="book-note">حسابك بيخلي المكتب يشوف بياناتك وطلباتك، وتقدر تتابع حالة الدفع من هنا.</p>
+  `, `<button class="btn btn-primary" id="authSubmit">${isLogin ? 'دخول' : 'إنشاء الحساب'}</button>
+      <button class="btn" id="authCancel">إلغاء</button>`);
 
-async function doAuth(isLogin, isEmail) {
-  const f = $('#authForm');
-  const d = Object.fromEntries(new FormData(f).entries());
-  const err = $('#authError');
-  const fail = (m) => { err.textContent = m; err.classList.add('show'); };
-  const ident = String(d.ident || '').trim();
-  const pass = String(d.password || '');
-  if (!ident) return fail(isEmail ? 'اكتب الإيميل.' : 'اكتب رقم الموبايل.');
-  if (pass.length < 6) return fail('كلمة المرور 6 حروف على الأقل.');
-  const email = isEmail ? ident.toLowerCase() : SB.phoneToEmail(ident);
-  const btn = $('#authSubmit');
-  btn.disabled = true;
-  btn.textContent = 'لحظة…';
-  try {
-    if (isLogin) await SB.auth.signIn(email, pass);
-    else await SB.auth.signUp(email, pass, { full_name: String(d.name || '').trim(), phone: isEmail ? null : SB.phoneDigits(ident) });
-    await loadMe();
-    if (ME && ME.profile && !ME.customer) {
-      try {
-        const row = await SB.db.insert('customers', {
-          user_id: ME.user.id,
-          name: (d.name || ME.profile.full_name || '').trim() || null,
-          phone: isEmail ? (ME.profile.phone || null) : SB.phoneDigits(ident),
-          email: isEmail ? email : (ME.profile.email || null)
-        });
-        if (row && row[0]) ME.customer = row[0];
-      } catch (e) { /* موجود بالفعل */ }
+  $('#authCancel').addEventListener('click', closeBooking);
+  document.querySelectorAll('[data-auth]').forEach((b) => b.addEventListener('click', () => openAuth(b.dataset.auth)));
+  $('#authSubmit').addEventListener('click', () => {
+    const f = $('#authForm');
+    const d = Object.fromEntries(new FormData(f).entries());
+    const err = $('#authError');
+    const fail = (m) => { err.textContent = m; err.classList.add('show'); };
+    const ident = String(d.phone || '').trim();
+    const phone = ident.replace(/[^\d+]/g, '');
+    const email = String(d.email || '').trim().toLowerCase();
+    if (!d.password || d.password.length < 4) return fail('كلمة المرور 4 حروف على الأقل.');
+
+    if (isLogin) {
+      const isMail = ident.includes('@');
+      const acc = (state.accounts || []).find((a) => a.password === d.password && (isMail ? (a.email || '').toLowerCase() === ident.toLowerCase() : a.phone === phone));
+      if (!acc) return fail('البيانات غير صحيحة — راجع الرقم/الإيميل وكلمة المرور.');
+      setAccount(acc.id);
+      closeBooking();
+      if (pendingTrip) { const id = pendingTrip; pendingTrip = null; openBooking(id); }
+      return;
     }
-    const trip = PENDING_TRIP;
-    PENDING_TRIP = null;
-    closeSheet();
-    if (trip) openBooking(trip);
-    else toast('تم تسجيل الدخول');
-  } catch (e) {
-    const msg = String(e.message || '');
-    if (/already|registered|exists/i.test(msg)) fail('البيانات دي مسجلة قبل كده — جرّب تسجيل الدخول.');
-    else if (/invalid|credentials/i.test(msg)) fail('البيانات غير صحيحة — راجع الإيميل/الموبايل وكلمة المرور.');
-    else fail(msg || 'حصل خطأ — جرّب تاني.');
-    btn.disabled = false;
-    btn.textContent = isLogin ? 'دخول' : 'إنشاء الحساب';
-  }
+    if (!phone && !email) return fail('اكتب رقم موبايل أو إيميل.');
+    if (phone && !/^\+?\d{10,15}$/.test(phone)) return fail('رقم الموبايل غير صحيح.');
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('صيغة الإيميل غير صحيحة.');
+    if (phone && (state.accounts || []).some((a) => a.phone === phone)) return fail('الرقم ده مسجل بالفعل — سجّل دخول.');
+    if (email && (state.accounts || []).some((a) => (a.email || '').toLowerCase() === email)) return fail('الإيميل ده مسجل بالفعل — سجّل دخول.');
+    const acc = { id: uid('acc'), name: String(d.name || '').trim(), phone, email: email, nationalId: String(d.nationalId || '').trim(), password: d.password, createdAt: todayISO() };
+    state.accounts.push(acc);
+    save();
+    setAccount(acc.id);
+    closeBooking();
+    if (pendingTrip) { const id = pendingTrip; pendingTrip = null; openBooking(id); }
+  });
 }
 
-/* ---------------- booking ---------------- */
-function payBlock(method, total) {
-  const pay = (SETTINGS && SETTINGS.payment) || {};
-  if (method === 'branch') {
-    return `<div class="pay-card pay-branch">
-      <div class="pay-card-head">الدفع في الفرع</div>
-      <p class="pay-line">${esc(pay.branch_note || 'هتدفع في الفرع عند وصولك، والمكتب بيأكد الدفع بعد كده.')}</p>
-      <ol class="pay-steps">
-        <li>الحجز بيتم عادي من غير أي تحويل دلوقتي.</li>
-        <li>تروح الفرع في الميعاد اللي المكتب هيأكده لك.</li>
-        <li>تدفع هناك، والمكتب يسجل «تم الدفع» على حسابك.</li>
-      </ol>
-    </div>`;
-  }
-  const number = method === 'vodafone' ? (pay.vodafone || '') : (pay.instapay || '');
-  const label = method === 'vodafone' ? 'فودافون كاش' : 'إنستاباي';
-  const name = pay.office_name || 'مكتب الرحلات';
-  return `<div class="pay-card">
-    <div class="pay-card-head">حوّل المبلغ على ${label}</div>
-    <div class="pay-num">
-      <span>${label === 'إنستاباي' ? 'العنوان' : 'الرقم'}</span>
-      <b dir="ltr">${esc(number || '—')}</b>
-      ${number ? `<button type="button" class="btn btn-sm" data-copy="${esc(number)}">نسخ</button>` : ''}
+function openMyAccount() {
+  const acc = currentAccount();
+  if (!acc) { openAuth('login'); return; }
+  const mine = state.bookings.filter((b) => b.accountId === acc.id);
+  const pay = (state.settings && state.settings.payment) || { vodafone: '01027003721', instapay: 'abdoessam780@instapay', branchNote: 'هتدفع في الفرع عند وصولك.' };
+  openSheet('حسابي', `
+    <div class="acc-head">
+      <div><strong>${esc(acc.name)}</strong><span dir="ltr">${esc(acc.phone)}</span></div>
+      <button class="btn btn-sm" id="accLogout">خروج</button>
     </div>
-    <div class="pay-num"><span>الاسم</span><b>${esc(name)}</b></div>
-    <ol class="pay-steps">
-      <li>افتح تطبيق ${label} واختار «تحويل».</li>
-      <li>حوّل مبلغ <b>${money(total)}</b> على ${label === 'إنستاباي' ? 'العنوان' : 'الرقم'} اللي فوق.</li>
-      <li>خد سكرين شوت لإشعار التحويل الناجح.</li>
-      <li>ارفع الصورة تحت — المكتب هيراجعها ويأكد الدفع.</li>
-    </ol>
-  </div>`;
+    <div class="acc-rows">
+      <div><span>الرقم القومي</span><b dir="ltr">${esc(acc.nationalId || '—')}</b></div>
+      <div><span>الإيميل</span><b dir="ltr">${esc(acc.email || '—')}</b></div>
+    </div>
+    <h4 class="acc-title">طلباتي (${mine.length})</h4>
+    ${mine.length ? mine.map((b) => `<div class="acc-booking">
+        <div><strong>${esc(b.destination)}</strong><span>${esc(b.ref)} · ${b.pax} أفراد · ${money(b.total)}</span></div>
+        <span class="badge badge-blue">${b.status === 'new' ? 'جديد' : b.status === 'confirmed' ? 'مؤكد' : b.status === 'completed' ? 'مكتمل' : 'ملغي'}</span>
+      </div>`).join('') : '<p class="muted" style="font-size:12.5px">مفيش طلبات لحد الآن.</p>'}
+    <div class="pay-box">
+      <strong>طرق الدفع</strong>
+      <p>فودافون كاش: <b dir="ltr">${esc(pay.vodafone || '—')}</b></p>
+      <p>إنستاباي: <b dir="ltr">${esc(pay.instapay || '—')}</b></p>
+      <span>${esc(pay.branchNote || '')}</span>
+    </div>
+  `, `<button class="btn btn-primary" id="accClose">تم</button>`);
+  $('#accClose').addEventListener('click', closeBooking);
+  $('#accLogout').addEventListener('click', () => { setAccount(null); closeBooking(); renderTrips(); });
 }
+
+/* ---------------- booking sheet ---------------- */
+let activeTripId = null;
+let pendingTrip = null;
+let passportImage = null;
+let proofImage = null;
 
 function openBooking(tripId) {
-  const t = TRIPS.find((x) => String(x.id) === String(tripId));
-  if (!t) return;
-  if (!ME) { PENDING_TRIP = tripId; openAuth('register'); return; }
-  passportImage = null;
-  proofImage = null;
-  const c = ME.customer || {};
-  const p = ME.profile || {};
-  openSheet('طلب حجز — ' + t.destination, `
+  const t = state.trips.find((x) => x.id === tripId);
+  if (!t || t.seats <= 0) return;
+  const acc = currentAccount();
+  activeTripId = tripId;
+  $('#bookTitle').textContent = 'طلب حجز — ' + t.destination;
+  $('#bookBody').innerHTML = `
     <div class="book-trip">
       <div>
         <strong>${esc(t.destination)}</strong>
-        <span>${TYPES[t.type] || ''} · ${fmtDate(t.departDate)} · ${t.nights} ليالٍ</span>
+        <span>${TYPES[t.type]} · ${fmtDate(t.departDate)} · ${t.nights} ليالٍ</span>
       </div>
       <div class="book-trip-price"><strong>${money(t.pricePerPerson)}</strong><span>للفرد</span></div>
     </div>
     <form id="bookForm" class="form-grid" novalidate>
-      <div class="field full"><label>الاسم بالكامل</label>
-        <input name="name" value="${esc(c.name || p.full_name || '')}" placeholder="مثال: أحمد محمود" autocomplete="name" required></div>
-      <div class="field"><label>رقم الموبايل / واتساب</label>
-        <input name="phone" value="${esc(c.phone || p.phone || '')}" placeholder="01xxxxxxxxx" inputmode="tel" dir="ltr" autocomplete="tel" required></div>
-      <div class="field"><label>الرقم القومي</label>
-        <input name="nationalId" value="${esc(c.national_id || '')}" placeholder="14 رقم" inputmode="numeric" maxlength="14" dir="ltr"></div>
-      <div class="field"><label>عدد الأفراد</label>
-        <input name="pax" type="number" min="1" max="${t.seats}" value="1" inputmode="numeric" required></div>
-      <div class="field"><label>الإيميل (اختياري)</label>
-        <input name="email" value="${esc(c.email || p.email || '')}" type="email" dir="ltr"></div>
-      <div class="field full"><label>هتروح الفرع؟</label>
+      <div class="field full">
+        <label>الاسم بالكامل</label>
+        <input name="name" value="${acc ? esc(acc.name) : ''}" placeholder="مثال: أحمد محمود" autocomplete="name" required>
+      </div>
+      <div class="field">
+        <label>رقم الموبايل / واتساب</label>
+        <input name="phone" value="${acc ? esc(acc.phone) : ''}" placeholder="01xxxxxxxxx" inputmode="tel" autocomplete="tel" dir="ltr" required>
+      </div>
+      <div class="field">
+        <label>الرقم القومي</label>
+        <input name="nationalId" value="${acc ? esc(acc.nationalId || '') : ''}" placeholder="14 رقم" inputmode="numeric" maxlength="14" dir="ltr">
+      </div>
+      <div class="field">
+        <label>عدد الأفراد</label>
+        <input name="pax" type="number" min="1" max="${t.seats}" value="1" inputmode="numeric" required>
+      </div>
+      <div class="field full">
+        <label>هتروح الفرع؟</label>
         <div class="branch-choice">
           <label class="radio-pill"><input type="radio" name="branch" value="yes" checked> هروح الفرع بنفسي</label>
           <label class="radio-pill"><input type="radio" name="branch" value="no"> مش هروح — محتاج رفع صورة الجواز</label>
@@ -1517,308 +1174,281 @@ function openBooking(tripId) {
       </div>
       <div class="field full" id="passportField" hidden>
         <label>صورة الجواز (بتتضغط تلقائيًا)</label>
-        <input type="file" accept="image/*" id="passportInput">
+        <input name="passport" type="file" accept="image/*" id="passportInput">
         <div class="passport-preview" id="passportPreview"></div>
       </div>
-      <div class="field full"><label>طريقة الدفع</label>
+      <div class="field full">
+        <label>طريقة الدفع</label>
         <div class="branch-choice pay-choice">
           <label class="radio-pill"><input type="radio" name="pay" value="branch" checked> الدفع في الفرع</label>
           <label class="radio-pill"><input type="radio" name="pay" value="vodafone"> فودافون كاش</label>
           <label class="radio-pill"><input type="radio" name="pay" value="instapay"> إنستاباي</label>
         </div>
+        <div class="pay-hint" id="payHint"></div>
       </div>
-      <div class="field full" id="payBox"></div>
       <div class="field full" id="proofField" hidden>
         <label>إثبات الدفع (سكرين شوت التحويل — بيتضغط تلقائيًا)</label>
         <input type="file" accept="image/*" id="proofInput">
         <div class="passport-preview" id="proofPreview"></div>
       </div>
-      <div class="field full"><label>ملاحظات (اختياري)</label>
-        <textarea name="notes" placeholder="أي طلبات خاصة: غرفة عائلية، ترتيب مواصلات..."></textarea></div>
+      <div class="field full">
+        <label>ملاحظات (اختياري)</label>
+        <textarea name="notes" placeholder="أي طلبات خاصة: غرفة عائلية، ترتيب مواصلات..."></textarea>
+      </div>
       <div class="book-total" id="bookTotal"></div>
       <div class="form-error" id="bookError"></div>
     </form>
-    <p class="book-note">الطلب مش نهائي — المكتب هيكلمك على الرقم اللي كتبته لتأكيد التفاصيل.</p>
-  `, `<button class="btn btn-primary" id="sendRequest">إرسال طلب الحجز</button>
-      <button class="btn" id="cancelBook">إلغاء</button>`);
+    <p class="book-note">الطلب مش نهائي — المكتب هيكلمك على الرقم اللي كتبته لتأكيد التفاصيل والدفع.</p>`;
+  $('#bookFoot').innerHTML = `<button class="btn btn-primary" id="sendRequest">إرسال طلب الحجز</button>
+    <button class="btn" id="cancelBook">إلغاء</button>`;
+  $('#bookBackdrop').hidden = false;
+  document.body.style.overflow = 'hidden';
 
-  const form = $('#bookForm');
-  const paxOf = () => Math.max(1, Math.min(Number(form.pax.value) || 1, t.seats));
   const refreshTotal = () => {
-    const pax = paxOf();
+    const pax = Math.max(1, Math.min(Number($('#bookForm').pax.value) || 1, t.seats));
     $('#bookTotal').innerHTML = `<span>الإجمالي التقديري</span><strong>${money(t.pricePerPerson * pax)}</strong><span class="muted">(${pax} × ${money(t.pricePerPerson)})</span>`;
-    refreshPay();
   };
-  const currentPay = () => (document.querySelector('input[name="pay"]:checked') || {}).value || 'branch';
-  function refreshPay() {
-    const v = currentPay();
-    $('#payBox').innerHTML = payBlock(v, t.pricePerPerson * paxOf());
-    $('#proofField').hidden = v === 'branch';
-    $$('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(b.dataset.copy); toast('تم نسخ الرقم'); } catch (e) { toast('انسخ الرقم يدويًا'); }
-    }));
-  }
-  form.pax.addEventListener('input', refreshTotal);
-  $$('input[name="pay"]').forEach((r) => r.addEventListener('change', refreshPay));
-  const togglePassport = () => { $('#passportField').hidden = (document.querySelector('input[name="branch"]:checked') || {}).value !== 'no'; };
-  $$('input[name="branch"]').forEach((r) => r.addEventListener('change', togglePassport));
-  togglePassport();
   refreshTotal();
+  $('#bookForm').pax.addEventListener('input', refreshTotal);
+
+  passportImage = null;
+  const togglePassport = () => {
+    const no = document.querySelector('input[name="branch"]:checked').value === 'no';
+    $('#passportField').hidden = !no;
+  };
+  document.querySelectorAll('input[name="branch"]').forEach((r) => r.addEventListener('change', togglePassport));
+  togglePassport();
+  proofImage = null;
+  const payCfg = (state.settings && state.settings.payment) || {};
+  const refreshPay = () => {
+    const v = (document.querySelector('input[name="pay"]:checked') || {}).value || 'branch';
+    const isBranch = v === 'branch';
+    $('#proofField').hidden = isBranch;
+    $('#payHint').innerHTML = isBranch
+      ? `<span>${esc(payCfg.branchNote || 'هتدفع في الفرع عند وصولك.')}</span>`
+      : v === 'vodafone'
+        ? `<span>حوّل على فودافون كاش <b dir="ltr">${esc(payCfg.vodafone || '')}</b> وارفع صورة التحويل.</span>`
+        : `<span>حوّل على إنستاباي <b dir="ltr">${esc(payCfg.instapay || '')}</b> وارفع صورة التحويل.</span>`;
+  };
+  document.querySelectorAll('input[name="pay"]').forEach((r) => r.addEventListener('change', refreshPay));
+  refreshPay();
+  $('#proofInput').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) { proofImage = null; $('#proofPreview').innerHTML = ''; return; }
+    try {
+      const out = await compressImage(f, 1000, 0.7);
+      proofImage = out;
+      $('#proofPreview').innerHTML = `<img src="${out.dataUrl}" alt="إثبات الدفع" width="${out.width}" height="${out.height}"><span>تم الضغط: ${Math.round(out.dataUrl.length * 0.75 / 1024)} كيلوبايت</span>`;
+    } catch (err) { proofImage = null; $('#proofPreview').innerHTML = '<span class="text-red">الصورة غير صالحة.</span>'; }
+  });
 
   $('#passportInput').addEventListener('change', async (e) => {
     const f = e.target.files && e.target.files[0];
     if (!f) { passportImage = null; $('#passportPreview').innerHTML = ''; return; }
     try {
-      const out = await compressImage(f);
+      const out = await compressImage(f, 1000, 0.7);
       passportImage = out;
-      $('#passportPreview').innerHTML = `<img src="${out.previewUrl}" alt="صورة الجواز" width="${out.width}" height="${out.height}"><span>تم الضغط: ${Math.round(out.size / 1024)} كيلوبايت</span>`;
-    } catch (err) { passportImage = null; $('#passportPreview').innerHTML = '<span class="text-red">الصورة غير صالحة — جرّب صورة تانية.</span>'; }
-  });
-  $('#proofInput').addEventListener('change', async (e) => {
-    const f = e.target.files && e.target.files[0];
-    if (!f) { proofImage = null; $('#proofPreview').innerHTML = ''; return; }
-    try {
-      const out = await compressImage(f);
-      proofImage = out;
-      $('#proofPreview').innerHTML = `<img src="${out.previewUrl}" alt="إثبات الدفع" width="${out.width}" height="${out.height}"><span>تم الضغط: ${Math.round(out.size / 1024)} كيلوبايت</span>`;
-    } catch (err) { proofImage = null; $('#proofPreview').innerHTML = '<span class="text-red">الصورة غير صالحة — جرّب صورة تانية.</span>'; }
+      $('#passportPreview').innerHTML = `<img src="${out.dataUrl}" alt="صورة الجواز" width="${out.width}" height="${out.height}"><span>تم الضغط: ${Math.round(out.dataUrl.length * 0.75 / 1024)} كيلوبايت</span>`;
+    } catch (err) {
+      passportImage = null;
+      $('#passportPreview').innerHTML = '<span class="text-red">الصورة غير صالحة — جرّب صورة تانية.</span>';
+    }
   });
 
-  $('#cancelBook').addEventListener('click', closeSheet);
-  $('#sendRequest').addEventListener('click', () => submitRequest(t));
+  $('#cancelBook').addEventListener('click', closeBooking);
+  $('#sendRequest').addEventListener('click', submitRequest);
+  setTimeout(() => $('#bookForm').name.focus(), 60);
 }
 
-async function submitRequest(t) {
+function closeBooking() {
+  $('#bookBackdrop').hidden = true;
+  document.body.style.overflow = '';
+  activeTripId = null;
+}
+
+async function submitRequest() {
   const form = $('#bookForm');
   const data = Object.fromEntries(new FormData(form).entries());
+  const trip = state.trips.find((x) => x.id === activeTripId);
+  const account = currentAccount();
   const err = $('#bookError');
-  const fail = (m) => { err.textContent = m; err.classList.add('show'); err.scrollIntoView({ block: 'center' }); };
-  const btn = $('#sendRequest');
+  const fail = (m) => { err.textContent = m; err.classList.add('show'); };
   const pax = Number(data.pax || 0);
   const phone = String(data.phone || '').replace(/[^\d+]/g, '');
-  const name = String(data.name || '').trim();
-  const nationalId = String(data.nationalId || '').trim();
-  const branch = (document.querySelector('input[name="branch"]:checked') || {}).value === 'yes';
-  const method = (document.querySelector('input[name="pay"]:checked') || {}).value || 'branch';
 
-  if (name.length < 3) return fail('اكتب اسمك بالكامل.');
+  if (!data.name || data.name.trim().length < 3) return fail('اكتب اسمك بالكامل.');
   if (!/^(\+?\d{10,15})$/.test(phone)) return fail('رقم الموبايل غير صحيح — اكتبه 11 رقم مثل 01012345678.');
   if (!pax || pax < 1) return fail('عدد الأفراد لازم يكون فرد واحد على الأقل.');
-  if (pax > t.seats) return fail('المتاح ' + t.seats + ' مكان بس على الرحلة دي.');
+  if (pax > trip.seats) return fail('المتاح ' + trip.seats + ' مكان بس على الرحلة دي.');
+  const branch = (document.querySelector('input[name="branch"]:checked') || {}).value === 'yes';
+  const nationalId = String(data.nationalId || '').trim();
   if (nationalId && !/^\d{14}$/.test(nationalId)) return fail('الرقم القومي لازم 14 رقم.');
   if (!branch && !passportImage) return fail('لازم ترفع صورة الجواز لو مش هتروح الفرع.');
-  if (method !== 'branch' && !proofImage) return fail('ارفع صورة إثبات التحويل بعد ما تحوّل المبلغ.');
+  const payMethod = (document.querySelector('input[name="pay"]:checked') || {}).value || 'branch';
+  if (payMethod !== 'branch' && !proofImage) return fail('ارفع صورة إثبات التحويل بعد ما تحوّل المبلغ.');
 
-  btn.disabled = true;
-  btn.textContent = 'بنرفع الطلب…';
-  try {
-    const uid = ME.user.id;
-    const stamp = Date.now();
-    let passportPath = null;
-    let proofPath = null;
-    if (passportImage) {
-      passportPath = uid + '/passport-' + stamp + '.webp';
-      await SB.storage.upload('passports', passportPath, passportImage.blob, 'image/webp');
-    }
-    if (proofImage) {
-      proofPath = uid + '/proof-' + stamp + '.webp';
-      await SB.storage.upload('proofs', proofPath, proofImage.blob, 'image/webp');
-    }
-    // ملف العميل
-    let customerId = ME.customer && ME.customer.id;
-    const patch = { name, phone, email: String(data.email || '').trim() || null, national_id: nationalId || null };
-    if (customerId) {
-      await SB.db.update('customers', 'id=eq.' + customerId, patch);
-    } else {
-      const row = await SB.db.insert('customers', Object.assign({ user_id: uid }, patch));
-      customerId = row && row[0] && row[0].id;
-    }
-    const booking = {
-      user_id: uid,
-      customer_id: customerId,
-      trip_id: String(t.id),
-      trip_title: t.destination,
-      trip_type: t.type,
-      depart_date: t.departDate,
-      pax,
-      total: t.pricePerPerson * pax,
-      customer_name: name,
-      customer_phone: phone,
-      customer_email: String(data.email || '').trim() || null,
-      national_id: nationalId || null,
-      notes: String(data.notes || '').trim() || null,
-      branch_visit: branch,
-      passport_path: passportPath,
-      payment_method: method,
-      payment_proof_path: proofPath,
-      payment_status: method === 'branch' ? 'unpaid' : 'proof',
-      status: 'new'
-    };
-    const ins = await SB.db.insert('bookings', booking);
-    const saved = ins && ins[0];
-    if (!saved) throw new Error('لم يتم حفظ الحجز');
-    await loadMe();
-    showSuccess(saved, t, pax, method, phone);
-  } catch (e) {
-    fail(e.message || 'حصل خطأ أثناء إرسال الطلب — جرّب تاني.');
-    btn.disabled = false;
-    btn.textContent = 'إرسال طلب الحجز';
+  const name = data.name.trim();
+  let client = state.clients.find((c) => String(c.phone).replace(/[^\d]/g, '') === phone.replace(/[^\d]/g, ''));
+  if (!client) {
+    client = { id: uid('c'), name, phone, email: (account && account.email) || '', nationalId, notes: 'طلب حجز من الموقع', createdAt: todayISO() };
+    state.clients.push(client);
+  } else if (nationalId && !client.nationalId) {
+    client.nationalId = nationalId;
   }
-}
 
-function showSuccess(b, t, pax, method, phone) {
+  const total = trip.pricePerPerson * pax;
+  const ref = nextRef();
+  const customerEmail = String(data.email || (account && account.email) || '').trim();
+  const booking = {
+    id: uid('b'),
+    ref,
+    clientId: client.id,
+    accountId: account ? account.id : '',
+    nationalId,
+    branch,
+    passport: passportImage ? { dataUrl: passportImage.dataUrl, width: passportImage.width, height: passportImage.height } : null,
+    paymentMethod: payMethod,
+    paymentProof: proofImage ? { dataUrl: proofImage.dataUrl, width: proofImage.width, height: proofImage.height } : null,
+    type: trip.type,
+    destination: trip.destination,
+    departDate: trip.departDate,
+    returnDate: addDays(trip.departDate, trip.nights),
+    pax,
+    total,
+    status: 'new',
+    source: 'website',
+    notes: [data.notes && data.notes.trim() ? data.notes.trim() : '', 'طلب من الموقع'].filter(Boolean).join(' — '),
+    createdAt: todayISO()
+  };
+  state.bookings.push(booking);
+  trip.seats = Math.max(0, trip.seats - pax);
+  save();
+
+  /* إرسال الحجز للسيرفر — عشان يبان في المكتب ويتبعت الإيميل تلقائي */
+  let serverRef = ref;
+  try {
+    const r = await pushBookingToServer(booking, client, trip, (account && account.email) || data.email || '');
+    if (r && r.ref) { serverRef = r.ref; booking.ref = r.ref; save(); }
+  } catch (e) { console.warn('server booking failed', e); }
+
   $('#bookTitle').textContent = 'تم استلام طلبك';
   $('#bookBody').innerHTML = `
     <div class="book-success">
-      <div class="success-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.5 12.5l5 5 10-10"/></svg></div>
-      <h3>تم استلام طلب الحجز</h3>
-      <p>رقم الطلب <strong dir="ltr">${esc(b.ref || '')}</strong></p>
-      <div class="success-box">
-        <div><span>الرحلة</span><strong>${esc(t.destination)}</strong></div>
-        <div><span>السفر</span><strong>${fmtDate(t.departDate)}</strong></div>
-        <div><span>عدد الأفراد</span><strong>${pax}</strong></div>
-        <div><span>الإجمالي التقديري</span><strong>${money(t.pricePerPerson * pax)}</strong></div>
-        <div><span>طريقة الدفع</span><strong>${METHOD_LABEL[method] || ''}</strong></div>
+      <div class="success-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.5 12.5l5 5 10-10"/></svg>
       </div>
-      <p class="success-note">${method === 'branch'
+      <h3>تم استلام طلب الحجز</h3>
+      <p>رقم الطلب <strong dir="ltr">${esc(serverRef)}</strong></p>
+      <div class="success-box">
+        <div><span>الرحلة</span><strong>${esc(trip.destination)}</strong></div>
+        <div><span>السفر</span><strong>${fmtDate(trip.departDate)}</strong></div>
+        <div><span>عدد الأفراد</span><strong>${pax}</strong></div>
+        <div><span>الإجمالي التقديري</span><strong>${money(total)}</strong></div>
+      </div>
+      <p class="success-note">${payMethod === 'branch'
         ? 'هتدفع في الفرع عند وصولك. المكتب هيتواصل معاك على ' + esc(phone) + ' لتأكيد الحجز.'
-        : 'تم استلام إثبات التحويل، والمكتب هيراجعه ويأكد الدفع. المكتب هيتواصل معاك على ' + esc(phone) + '.'}</p>
-      <p class="success-note">تقدر تتابع حالة الحجز في «حسابي».</p>
+        : 'تم استلام إثبات التحويل، والمكتب هيراجعه ويأكد الدفع. المكتب هيتواصل معاك على ' + esc(phone) + '.'} احتفظ برقم الطلب للمتابعة.</p>
+      <p class="success-note" id="mailNote">${customerEmail ? 'بعتنالك تأكيد الحجز على ' + esc(customerEmail) + ' — بص على صندوق الوارد (ولو مش لاقيه شوف السبام).' : 'ضيف إيميلك في المرة الجاية ونبعتلك التأكيد عليه.'}</p>
+      <a class="btn btn-primary wa-confirm" id="waConfirm" href="${waLink(serverRef, name)}" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M12 2a10 10 0 00-8.5 15.2L2 22l4.9-1.4A10 10 0 1012 2zm0 18a8 8 0 01-4.1-1.1l-.3-.2-2.9.8.8-2.8-.2-.3A8 8 0 1112 20z"/></svg>
+        أكد على واتساب
+      </a>
     </div>`;
-  $('#bookFoot').innerHTML = `<button class="btn btn-primary" id="closeSuccess">تم</button>
-    <button class="btn" id="bookAnother">حجز رحلة تانية</button>`;
-  $('#closeSuccess').addEventListener('click', () => { closeSheet(); });
-  $('#bookAnother').addEventListener('click', () => { closeSheet(); });
-}
-
-/* ---------------- my account ---------------- */
-async function openMyAccount() {
-  if (!ME) { openAuth('login'); return; }
-  const c = ME.customer || {};
-  const p = ME.profile || {};
-  let mine = [];
-  try {
-    mine = await SB.db.select('bookings', 'select=*&user_id=eq.' + ME.user.id + '&order=created_at.desc');
-  } catch (e) { mine = []; }
-  openSheet('حسابي', `
-    <div class="acc-head">
-      <div><strong>${esc(c.name || p.full_name || 'عميل')}</strong><span dir="ltr">${esc(c.phone || p.phone || '')}</span></div>
-      <button class="btn btn-sm" id="accLogout">خروج</button>
-    </div>
-    <div class="acc-rows">
-      <div><span>الإيميل</span><b dir="ltr">${esc(c.email || p.email || '—')}</b></div>
-      <div><span>الرقم القومي</span><b dir="ltr">${esc(c.national_id || '—')}</b></div>
-    </div>
-    <h4 class="acc-title">طلباتي (${mine.length})</h4>
-    ${mine.length ? mine.map((b) => `<div class="acc-booking">
-        <div>
-          <strong>${esc(b.trip_title || '')}</strong>
-          <span>${esc(b.ref || '')} · ${b.pax} أفراد · ${money(b.total)} · ${METHOD_LABEL[b.payment_method] || ''}</span>
-          <span class="acc-pay acc-pay-${esc(b.payment_status)}">${PAY_LABEL[b.payment_status] || b.payment_status}</span>
-          <button type="button" class="btn btn-sm acc-print" data-print-booking="${esc(b.id)}">طباعة / حفظ PDF</button>
-        </div>
-        <span class="badge ${b.status === 'confirmed' ? 'badge-green' : b.status === 'cancelled' ? 'badge-red' : b.status === 'completed' ? 'badge-gray' : 'badge-blue'}">${STATUS_LABEL[b.status] || b.status}</span>
-      </div>`).join('') : '<p class="muted" style="font-size:12.5px">مفيش طلبات لحد الآن.</p>'}
-    <div class="pay-box">
-      <strong>طرق الدفع</strong>
-      <p>فودافون كاش: <b dir="ltr">${esc((SETTINGS.payment || {}).vodafone || '—')}</b></p>
-      <p>إنستاباي: <b dir="ltr">${esc((SETTINGS.payment || {}).instapay || '—')}</b></p>
-      <span>${esc((SETTINGS.payment || {}).branch_note || '')}</span>
-    </div>
-  `, `<button class="btn btn-primary" id="accClose">تم</button>`);
-  $$('[data-print-booking]').forEach((btn) => btn.addEventListener('click', () => {
-    const b = mine.find((x) => String(x.id) === String(btn.dataset.printBooking));
-    if (b) printCustomerBooking(b);
-  }));
-  $('#accClose').addEventListener('click', closeSheet);
-  $('#accLogout').addEventListener('click', async () => {
-    await SB.auth.signOut();
-    ME = null;
-    renderAccountBtn();
-    closeSheet();
-    toast('تم تسجيل الخروج');
-  });
+  $('#bookFoot').innerHTML = `<button class="btn btn-primary" id="bookAnother">حجز رحلة تانية</button>
+    <button class="btn" id="closeSuccess">تم</button>`;
+  $('#bookAnother').addEventListener('click', () => { closeBooking(); renderTrips(); });
+  $('#closeSuccess').addEventListener('click', () => { closeBooking(); renderTrips(); });
 }
 
 /* ---------------- wiring ---------------- */
 document.addEventListener('click', (e) => {
   const bookBtn = e.target.closest('[data-book]');
-  if (bookBtn && !bookBtn.disabled) openBooking(bookBtn.dataset.book);
+  if (bookBtn && !bookBtn.disabled) {
+    if (!currentAccount()) { pendingTrip = bookBtn.dataset.book; openAuth('register'); return; }
+    openBooking(bookBtn.dataset.book);
+  }
 });
 document.getElementById('accountBtn').addEventListener('click', () => {
-  if (ME) openMyAccount(); else openAuth('login');
+  if (currentAccount()) openMyAccount(); else openAuth('login');
 });
-$('#bookClose').addEventListener('click', closeSheet);
-$('#bookBackdrop').addEventListener('click', (e) => { if (e.target.id === 'bookBackdrop') closeSheet(); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+$('#bookClose').addEventListener('click', closeBooking);
+$('#bookBackdrop').addEventListener('click', (e) => { if (e.target.id === 'bookBackdrop') closeBooking(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeBooking(); });
 
-/* ---------------- splash ---------------- */
+renderTrips();
+
+/* ---------------- splash & first paint ---------------- */
+const bootAt = (window.performance && performance.now) ? performance.now() : 0;
+
 function hideSplash() {
   const sp = document.getElementById('splash');
   if (!sp) return;
   sp.classList.add('hide');
   setTimeout(() => { if (sp.parentNode) sp.remove(); }, 420);
 }
-setTimeout(() => { const slow = document.getElementById('splashSlow'); if (slow) slow.classList.add('show'); }, 2200);
-setTimeout(hideSplash, 6000);
 
-async function boot() {
-  if (!SB.configured()) {
-    TRIPS = (window.TRIPS_SEED || []).slice();
-    renderTrips();
-    hideSplash();
-    return;
-  }
-  try {
-    await SB.auth.init();
-    await loadMe();
-    try {
-      const rows = await SB.db.select('settings', 'select=data&id=eq.1');
-      if (rows && rows[0] && rows[0].data) SETTINGS = rows[0].data;
-    } catch (e) { /* ignore */ }
-    await loadTrips();
-  } catch (e) {
-    console.warn(e);
-  }
-  renderTrips();
-  renderAccountBtn();
-  setTimeout(hideSplash, 200);
+function firstPaintReady() {
+  const el = document.getElementById('trips');
+  if (el) el.setAttribute('aria-busy', 'false');
+
+  /* نخفي شاشة التحميل بعد ما التنسيق والبيانات يجهزوا — وبحد أقصى بسيط */
+  const minWait = Math.max(0, 260 - (((window.performance && performance.now) ? performance.now() : 0) - bootAt));
+  let done = false;
+  const finish = () => { if (done) return; done = true; setTimeout(hideSplash, minWait); };
+
+  const links = Array.from(document.querySelectorAll('link[rel="stylesheet"]'));
+  let pending = 0;
+  links.forEach((l) => {
+    if (l.sheet) return;
+    pending++;
+    l.addEventListener('load', () => { if (--pending === 0) finish(); }, { once: true });
+    l.addEventListener('error', () => { if (--pending === 0) finish(); }, { once: true });
+  });
+  if (pending === 0) finish();
+  setTimeout(finish, 1800);
 }
 
-boot();
+/* لو التحميل اتأخر: رسالة واضحة بدل شاشة واقفة */
+setTimeout(() => {
+  const slow = document.getElementById('splashSlow');
+  if (slow) slow.classList.add('show');
+}, 2200);
+
+/* شبكة أمان: الشاشة تختفي على أي حال حتى لو حصل خطأ */
+setTimeout(hideSplash, 2500);
+
+renderTrips();
+renderAccountBtn();
+firstPaintReady();
 
 
-/* ---------------- ملف الحجز PDF للعميل ---------------- */
-function printCustomerBooking(b) {
-  const c = ME && ME.customer ? ME.customer : {};
-  const rows = [
-    ['رقم الحجز', b.ref || '—'],
-    ['تاريخ الطلب', fmtDate(String(b.created_at || '').slice(0, 10))],
-    ['العميل', b.customer_name || c.name || '—'],
-    ['الموبايل', b.customer_phone || c.phone || '—'],
-    ['الرحلة', b.trip_title || '—'],
-    ['تاريخ السفر', fmtDate(b.depart_date)],
-    ['عدد الأفراد', String(b.pax || 1)],
-    ['الإجمالي', money(b.total)],
-    ['طريقة الدفع', METHOD_LABEL[b.payment_method] || '—'],
-    ['حالة الدفع', PAY_LABEL[b.payment_status] || b.payment_status],
-    ['حالة الحجز', STATUS_LABEL[b.status] || b.status],
-    ['الذهاب للفرع', b.branch_visit === false ? 'مش هروح الفرع — صورة الجواز مرفوعة' : 'هروح الفرع'],
-    ['ملاحظات', b.notes || '—']
-  ];
-  let host = document.getElementById('printSheet');
-  if (!host) { host = document.createElement('div'); host.id = 'printSheet'; document.body.appendChild(host); }
-  host.innerHTML = `<div class="print-doc">
-      <div class="print-doc-head">
-        <div><strong>مكتب الرحلات</strong><span>تفاصيل الحجز</span></div>
-        <div class="print-doc-ref" dir="ltr">${esc(b.ref || '')}</div>
-      </div>
-      <table class="print-table">${rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>
-      <p class="print-doc-foot">تاريخ الطباعة: ${fmtDate(todayISO())} — مكتب الرحلات</p>
-    </div>`;
-  document.body.classList.add('printing-sheet');
-  window.print();
-  setTimeout(() => document.body.classList.remove('printing-sheet'), 800);
+/* ---------------- server sync + whatsapp confirm ---------------- */
+const OFFICE_WA = '201016311869';
+
+function waLink(ref, name) {
+  const msg = 'تأكيد حجز ' + ref + (name ? ' — ' + name : '');
+  return 'https://wa.me/' + OFFICE_WA + '?text=' + encodeURIComponent(msg);
+}
+
+async function pushBookingToServer(booking, client, trip, email) {
+  const C = window.SB_CONFIG || {};
+  if (!C.url) return null;
+  const body = {
+    name: client.name, phone: client.phone, email: email || '',
+    national_id: client.nationalId || '',
+    trip_id: String(trip.id || ''), trip_title: trip.destination, trip_type: trip.type,
+    depart_date: trip.departDate, pax: Number(booking.pax) || 1, total: Number(booking.total) || 0,
+    payment_method: booking.paymentMethod === 'vodafone' ? 'vodafone' : (booking.paymentMethod === 'instapay' ? 'instapay' : 'branch'),
+    branch: !!booking.branch,
+    notes: booking.notes || ''
+  };
+  const r = await fetch(C.url + '/rest/v1/rpc/submit_booking', {
+    method: 'POST',
+    headers: { apikey: C.anon, Authorization: 'Bearer ' + C.anon, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p: body })
+  });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return await r.json();
 }
 </script>
 </body>
