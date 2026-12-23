@@ -1129,13 +1129,24 @@ window.SB_CONFIG = {
     async init() {
       absorbRedirect();
       session = readSession();
-      if (session && (!session.user || !session.user.id)) {
+      if (session) {
         try {
           const u = await call('/auth/v1/user', { headers: { Authorization: 'Bearer ' + session.access_token } });
           if (u && u.id) { session.user = u; writeSession(session); }
-        } catch (e) { /* ignore */ }
+        } catch (e) {
+          /* الجلسة القديمة بقت بلا صاحب — نشيلها عشان مايحصلش تعارض */
+          if (e && (e.status === 401 || e.status === 403)) writeSession(null);
+        }
       }
       return session;
+    },
+    /* حساب ضيف: عشان الزائر يقدر يرفع صور الجواز/التحويل من غير تسجيل */
+    async signInAnonymously() {
+      const tok = await auth('/auth/v1/signup', {});
+      if (!tok || !tok.access_token) throw new Error('تعذر بدء الجلسة');
+      const s = adopt(tok);
+      writeSession(s);
+      return s;
     },
     onChange(fn) { listeners.push(fn); },
     async signUp(email, password, meta) {
@@ -3001,21 +3012,41 @@ window.addEventListener('hashchange', () => {
 /* ---------------- init ---------------- */
 async function initApp() {
   $('#todayChip').textContent = 'اليوم: ' + fmtDate(todayISO());
+  let refusedWho = null;
   if (window.SB && SB.configured()) {
     await SB.auth.init();
     const me = SB.auth.session();
-    if (me && !session) {
+    if (me && me.user) {
+      /* الحساب المسجل على السيرفر هو المرجع — مانثقش في جلسة محفوظة في المتصفح لوحدها */
       try {
         const prof = await SB.db.select('profiles', 'select=*&id=eq.' + me.user.id);
         const p = prof && prof[0];
         if (p && p.role === 'admin') {
           session = { username: p.email || OFFICE_EMAIL, name: p.full_name || OFFICE_EMAIL, role: 'manager', label: 'مدير' };
           try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (e) { /* ignore */ }
+        } else {
+          session = null;
+          try { localStorage.removeItem(SESSION_KEY); } catch (e) { /* ignore */ }
+          refusedWho = (p && p.email) || me.user.email || '';
         }
-      } catch (e) { /* ignore */ }
+      } catch (e) {
+        session = null;
+        try { localStorage.removeItem(SESSION_KEY); } catch (e2) { /* ignore */ }
+      }
+    } else if (session) {
+      /* جلسة محفوظة من غير جلسة سيرفر — تتشال */
+      session = null;
+      try { localStorage.removeItem(SESSION_KEY); } catch (e) { /* ignore */ }
     }
   }
   applyAuth();
+  if (refusedWho !== null) {
+    const err = $('#loginError');
+    if (err) {
+      err.textContent = 'الحساب ده مش حساب المكتب — لوحة المكتب للمالك بس.' + (refusedWho ? ' (' + refusedWho + ')' : '');
+      err.classList.add('show');
+    }
+  }
   if (session) {
     const v = location.hash.replace('#', '');
     setView(VIEW_META[v] ? v : 'dashboard', false);
