@@ -2070,7 +2070,7 @@ function renderBookingsBody() {
           return `<tr>
             <td>
               <div class="cell-main">${esc(clientName(b.clientId))}</div>
-              <div class="cell-sub">${esc(b.ref)}${b.source === 'website' ? ' <span class="badge badge-blue" style="padding:1px 6px;font-size:10px">الموقع</span>' : ''}${b.paymentMethod ? ` <span class="badge badge-gray" style="padding:1px 6px;font-size:10px">${PAY_METHOD_LABEL[b.paymentMethod] || ''}</span>` : ''}${b.paymentProof ? ` <span class="badge badge-amber" style="padding:1px 6px;font-size:10px">إثبات مرفوع</span>` : ''}</div>
+              <div class="cell-sub">${esc(b.ref)}${b.source === 'website' ? ' <span class="badge badge-blue" style="padding:1px 6px;font-size:10px">الموقع</span>' : ''}${b.paymentMethod ? ` <span class="badge badge-gray" style="padding:1px 6px;font-size:10px">${PAY_METHOD_LABEL[b.paymentMethod] || ''}</span>` : ''}${b.demo ? ` <span class="badge" style="padding:1px 6px;font-size:10px;background:#b3261e;color:#fff">تجريبي</span>` : ''}${b.paymentProof ? ` <span class="badge badge-amber" style="padding:1px 6px;font-size:10px">إثبات مرفوع</span>` : ''}</div>
             </td>
             <td><span class="type-tag"><span class="type-dot ${TYPE_CLASS[b.type]}"></span>${TYPES[b.type]}</span></td>
             <td>${esc(b.destination)}</td>
@@ -2336,13 +2336,13 @@ function openBookingPayment(id) {
     <h4 class="acc-title">إثبات الدفع</h4>
     <div id="proofWrap">
     ${proof ? `<img src="${proof}" alt="إثبات" style="width:100%;max-width:340px;border-radius:10px;border:1px solid var(--line)">`
-      : `<p class="muted" style="font-size:12.5px">${method === 'branch' ? 'العميل هيدفع في الفرع.' : (proofPath ? 'بنحمّل صورة الإثبات…' : 'مفيش صورة إثبات مرفوعة.')}</p>`}
+      : `<p class="muted" style="font-size:12.5px">${method === 'branch' ? 'العميل هيدفع في الفرع.' : ((b.paymentProof && b.paymentProof.demo) ? 'عينة تجريبية — الملف مش محفوظ على السيرفر.' : (proofPath ? 'بنحمّل صورة الإثبات…' : 'مفيش صورة إثبات مرفوعة.'))}</p>`}
     </div>
   `, `${ps.remaining > 0 ? '<button class="btn btn-primary" id="markPaid">تأكيد تم الدفع</button>' : '<span class="badge badge-green" style="align-self:center">مدفوع بالكامل</span>'}
      <button class="btn" data-action="print-booking" data-id="${b.id}">طباعة ملف الحجز / PDF</button>
      <button class="btn" data-action="close-modal">إغلاق</button>`);
 
-  if (!proof && proofPath && window.SB && SB.configured()) {
+  if (!proof && proofPath && !(b.paymentProof && b.paymentProof.demo) && window.SB && SB.configured()) {
     (SB.storage.objectUrl ? SB.storage.objectUrl('proofs', proofPath) : SB.storage.signedUrl('proofs', proofPath, 3600)).then((url) => {
       const wrap = $('#proofWrap');
       if (!wrap) return;
@@ -3304,8 +3304,9 @@ async function syncLoad() {
       notes: b.notes || '', createdAt: isoDate(b.created_at), source: 'website',
       paymentMethod: b.payment_method, nationalId: b.national_id, branch: b.branch_visit,
       paymentStatus: b.payment_status,
-      paymentProof: b.payment_proof_path ? { path: b.payment_proof_path } : null,
-      passport: b.passport_path ? { path: b.passport_path } : null
+      demo: !!b.demo,
+      paymentProof: b.payment_proof_path ? { path: b.payment_proof_path, demo: String(b.payment_proof_path).indexOf('demo:') === 0 } : null,
+      passport: b.passport_path ? { path: b.passport_path, demo: String(b.passport_path).indexOf('demo:') === 0 } : null
     }));
     state.payments = (payments || []).map((p) => ({
       id: p.id, bookingId: p.booking_id, date: isoDate(p.created_at),
