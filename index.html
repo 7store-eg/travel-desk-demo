@@ -3110,7 +3110,7 @@ function applyAuth() {
   $('#loginScreen').hidden = authed;
   if (authed) {
     $('#userName').textContent = session.name;
-    $('#userRole').textContent = session.role === 'manager' ? 'مدير — صلاحية كاملة' : 'موظف — إضافة ومدفوعات';
+    $('#userRole').textContent = session.role === 'manager' ? 'مدير — صلاحية كاملة' : (session.role === 'viewer' ? 'عرض فقط — للقراءة' : 'موظف — إضافة ومدفوعات');
     $('#userAvatar').textContent = session.name.slice(0, 1);
     $$('.nav-item').forEach((b) => { b.hidden = !!(b.dataset.perm && !can(b.dataset.perm)); });
   }
