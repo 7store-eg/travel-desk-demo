@@ -1201,9 +1201,12 @@ window.SB_CONFIG = {
       return path;
     },
     async signedUrl(bucket, path, expires) {
-      const d = await rest('/storage/v1/object/sign/' + bucket + '/' + encodeURI(path), {
+      const s = await ensureSession();
+      if (!s) throw new Error('لازم تسجل دخول الأول.');
+      const d = await call('/storage/v1/object/sign/' + bucket + '/' + encodeURI(path), {
         method: 'POST',
-        body: JSON.stringify({ expiresIn: expires || 3600 })
+        body: JSON.stringify({ expiresIn: expires || 3600 }),
+        headers: { Authorization: 'Bearer ' + s.access_token }
       });
       const raw = d && (d.signedURL || d.signedUrl);
       return raw ? BASE + '/storage/v1' + raw : '';
