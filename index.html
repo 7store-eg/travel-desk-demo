@@ -831,6 +831,21 @@ body.pub { background: #f4f6f9; }
 @media (max-width:640px){
   .view-head .btn{width:100%}
 }
+
+/* ===== شاشة الرحلات على الموبايل: كروت بدل جدول ===== */
+@media (max-width: 640px) {
+  #view-trips .card { background: transparent; border: 0; box-shadow: none; padding: 0; }
+  #view-trips table, #view-trips tbody, #view-trips tr, #view-trips td { display: block; width: 100%; }
+  #view-trips thead, #view-trips tfoot { display: none; }
+  #view-trips tr { background: #fff; border: 1px solid var(--line, #e2ebf2); border-radius: 14px; margin-bottom: 10px; padding: 12px 13px; box-shadow: 0 1px 3px rgba(16,60,94,.05); }
+  #view-trips td { border: 0; padding: 5px 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; }
+  #view-trips td[data-label]::before { content: attr(data-label); color: #6b7d8d; font-size: 11.5px; }
+  #view-trips td:first-child { display: block; padding-bottom: 8px; border-bottom: 1px solid #eef3f7; margin-bottom: 4px; }
+  #view-trips td:first-child::before { content: none; }
+  #view-trips td:last-child { padding-top: 8px; justify-content: flex-end; }
+  #view-trips .trip-cell img, #view-trips .trip-noimg { width: 64px; height: 46px; }
+  #view-trips .row-actions .icon-btn { width: 38px; height: 38px; }
+}
 </style>
 </head>
 <body data-view="dashboard" data-auth="out">
@@ -2929,7 +2944,8 @@ async function syncLoad() {
     state.trips = (trips || []).map((t) => ({
       id: t.id, destination: t.destination, type: t.type, departDate: t.depart_date,
       nights: t.nights, pricePerPerson: Number(t.price_per_person), seats: t.seats,
-      summary: t.summary || '', image: t.image_url || '', active: t.active
+      summary: t.summary || '', image: t.image_url || '', active: t.active,
+      sort: Number(t.sort) || 0
     }));
     if (settingsRows && settingsRows[0]) {
       const d = settingsRows[0].data || {};
@@ -3166,12 +3182,12 @@ function renderTripsView() {
                 <div><div class="cell-main">${esc(t.destination || '—')}</div><div class="cell-sub">${esc((t.summary || '').slice(0, 48))}</div></div>
               </div>
             </td>
-            <td><span class="type-tag"><span class="type-dot ${TYPE_CLASS[t.type] || 'type-tour'}"></span>${TYPES[t.type] || '—'}</span></td>
-            <td class="nowrap">${fmtDate(t.departDate)}</td>
-            <td class="num">${t.nights || 0}</td>
-            <td class="num">${money(t.pricePerPerson)}</td>
-            <td class="num ${Number(t.seats) <= 0 ? 'text-red strong' : ''}">${t.seats || 0}</td>
-            <td><span class="badge ${t.active === false ? 'badge-gray' : 'badge-green'}">${t.active === false ? 'مخفية' : 'ظاهرة'}</span></td>
+            <td data-label="النوع"><span class="type-tag"><span class="type-dot ${TYPE_CLASS[t.type] || 'type-tour'}"></span>${TYPES[t.type] || '—'}</span></td>
+            <td data-label="السفر" class="nowrap">${fmtDate(t.departDate)}</td>
+            <td data-label="الليالي" class="num">${t.nights || 0}</td>
+            <td data-label="للفرد" class="num">${money(t.pricePerPerson)}</td>
+            <td data-label="المقاعد" class="num ${Number(t.seats) <= 0 ? 'text-red strong' : ''}">${t.seats || 0}</td>
+            <td data-label="الحالة"><span class="badge ${t.active === false ? 'badge-gray' : 'badge-green'}">${t.active === false ? 'مخفية' : 'ظاهرة'}</span></td>
             <td>
               <div class="row-actions">
                 <button class="icon-btn" title="تعديل" data-action="trip-edit" data-id="${esc(t.id)}">
@@ -3262,7 +3278,8 @@ function tripForm(trip) {
         save();
         await syncPush();
       } else {
-        const row = await SB.db.insert('trips', Object.assign(tripRow(payload), { sort: (state.trips.length + 1) }));
+        const maxSort = Math.max(0, ...state.trips.map((x) => Number(x.sort) || 0));
+        const row = await SB.db.insert('trips', Object.assign(tripRow(payload), { sort: maxSort + 1 }));
         if (row && row[0]) {
           state.trips.push({
             id: row[0].id, destination: row[0].destination, type: row[0].type,
