@@ -873,6 +873,10 @@ body.pub { background: #f4f6f9; }
       <div class="form-error" id="loginError"></div>
       <button class="btn btn-primary login-btn" type="submit">دخول</button>
     </form>
+    <div id="demoEntry" hidden style="margin-top:14px;text-align:center">
+      <button class="btn" id="demoEnterBtn" style="width:100%;font-weight:700">دخول تجريبي</button>
+      <p class="muted" style="font-size:12px;margin-top:6px">عرض فقط — للقراءة، من غير بيانات حقيقية</p>
+    </div>
     <div class="login-public">
       <span>عميل وعايز يحجز؟</span>
       <a class="btn btn-sm" href="book.html">احجز رحلتك من هنا</a>
@@ -1137,8 +1141,8 @@ window.SB_CONFIG = {
       return session;
     },
     /* حساب ضيف: عشان الزائر يقدر يرفع صور الجواز/التحويل من غير تسجيل */
-    async signInAnonymously() {
-      const tok = await auth('/auth/v1/signup', {});
+    async signInAnonymously(meta) {
+      const tok = await auth('/auth/v1/signup', meta ? { data: meta } : {});
       if (!tok || !tok.access_token) throw new Error('تعذر بدء الجلسة');
       const s = adopt(tok);
       writeSession(s);
@@ -3899,6 +3903,42 @@ function deleteTrip(id) {
     paintViewerMode();
   };
   setTimeout(paintViewerMode, 300);
+})();
+
+/* ===== دخول تجريبي بضغطة واحدة ===== */
+(function () {
+  function wire() {
+    var box = document.getElementById('demoEntry');
+    var btn = document.getElementById('demoEnterBtn');
+    if (!box || !btn || box.dataset.wired) return;
+    box.dataset.wired = '1';
+    btn.addEventListener('click', async function () {
+      btn.disabled = true;
+      btn.textContent = 'بندخل…';
+      try {
+        await SB.auth.signInAnonymously({ demo: true });
+        location.reload();
+      } catch (e) {
+        btn.disabled = false;
+        btn.textContent = 'دخول تجريبي';
+        var err = document.getElementById('loginError');
+        if (err) { err.textContent = 'الدخول التجريبي مش متاح دلوقتي — جرّب تاني.'; err.classList.add('show'); }
+      }
+    });
+  }
+  async function checkFlag() {
+    var box = document.getElementById('demoEntry');
+    if (!box) return;
+    try {
+      var C = window.SB_CONFIG || {};
+      var r = await fetch(C.url + '/rest/v1/settings?select=data&id=eq.1', { headers: { apikey: C.anon, Authorization: 'Bearer ' + C.anon } });
+      var j = await r.json();
+      var open = !(j && j[0] && j[0].data && j[0].data.demo_open === false);
+      box.hidden = !open;
+    } catch (e) { box.hidden = false; }
+    wire();
+  }
+  setTimeout(checkFlag, 400);
 })();
 
 </script>
