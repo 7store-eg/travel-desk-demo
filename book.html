@@ -907,6 +907,7 @@ body.pub { background: #f4f6f9; }
   </div>
   <div class="pub-actions">
     <button class="btn btn-sm" id="accountBtn">دخول / حساب جديد</button>
+    <a class="btn btn-sm pub-login" id="officeLink" href="index.html" hidden>لوحة المكتب</a>
   </div>
 </header>
 
@@ -1355,6 +1356,12 @@ function renderAccountBtn() {
   if (!btn) return;
   const name = (ME && (ME.customer?.name || ME.profile?.full_name || ME.user?.email)) || '';
   btn.textContent = ME ? (String(name).split(' ')[0] || 'حسابي') + ' — حسابي' : 'دخول / حساب جديد';
+  /* لينك لوحة المكتب للمدراء بس — العميل أو الزائر مايشوفهوش */
+  const office = document.getElementById('officeLink');
+  if (office) {
+    const isAdmin = !!(ME && ME.profile && ME.profile.role === 'admin' && !(ME.user && ME.user.is_anonymous));
+    office.hidden = !isAdmin;
+  }
 }
 
 async function loadMe() {
