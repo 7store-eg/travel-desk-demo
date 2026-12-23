@@ -1065,13 +1065,24 @@ window.SB_CONFIG = {
     async init() {
       absorbRedirect();
       session = readSession();
-      if (session && (!session.user || !session.user.id)) {
+      if (session) {
         try {
           const u = await call('/auth/v1/user', { headers: { Authorization: 'Bearer ' + session.access_token } });
           if (u && u.id) { session.user = u; writeSession(session); }
-        } catch (e) { /* ignore */ }
+        } catch (e) {
+          /* الجلسة القديمة بقت بلا صاحب (حساب اتمسح أو توكن بايظ) — نشيلها عشان مايحصلش تعارض */
+          if (e && (e.status === 401 || e.status === 403)) writeSession(null);
+        }
       }
       return session;
+    },
+    /* حساب ضيف: عشان الزائر يقدر يرفع صور الجواز/التحويل من غير تسجيل */
+    async signInAnonymously() {
+      const tok = await auth('/auth/v1/signup', {});
+      if (!tok || !tok.access_token) throw new Error('تعذر بدء الجلسة');
+      const s = adopt(tok);
+      writeSession(s);
+      return s;
     },
     onChange(fn) { listeners.push(fn); },
     async signUp(email, password, meta) {
@@ -1627,51 +1638,61 @@ async function submitRequest(t) {
   btn.disabled = true;
   btn.textContent = 'بنرفع الطلب…';
   try {
-    const uid = ME.user.id;
+    /* الزائر من غير حساب: نفتح جلسة ضيف عشان الصور تترفع في مكانها الآمن */
+    let uid = ME && ME.user ? ME.user.id : null;
+    if (!uid) {
+      try {
+        await SB.auth.signInAnonymously();
+        await loadMe();
+      } catch (e) { /* نكمل — الحجز نفسه بيتم على السيرفر */ }
+      uid = ME && ME.user ? ME.user.id : null;
+    }
     const stamp = Date.now();
     let passportPath = null;
     let proofPath = null;
     if (passportImage) {
+      if (!uid) throw new Error('الصور محتاجة جلسة — حدّث الصفحة وجرّب تاني.');
       passportPath = uid + '/passport-' + stamp + '.webp';
       await SB.storage.upload('passports', passportPath, passportImage.blob, 'image/webp');
     }
     if (proofImage) {
+      if (!uid) throw new Error('الصور محتاجة جلسة — حدّث الصفحة وجرّب تاني.');
       proofPath = uid + '/proof-' + stamp + '.webp';
       await SB.storage.upload('proofs', proofPath, proofImage.blob, 'image/webp');
     }
-    // ملف العميل
-    let customerId = ME.customer && ME.customer.id;
-    const patch = { name, phone, email: String(data.email || '').trim() || null, national_id: nationalId || null };
-    if (customerId) {
-      await SB.db.update('customers', 'id=eq.' + customerId, patch);
-    } else {
-      const row = await SB.db.insert('customers', Object.assign({ user_id: uid }, patch));
-      customerId = row && row[0] && row[0].id;
-    }
-    const booking = {
-      user_id: uid,
-      customer_id: customerId,
+
+    /* الحجز كله على السيرفر: ملف العميل + الحجز + خصم المقاعد + الإشعار + إيميل التأكيد */
+    const payload = {
+      name,
+      phone,
+      email: String(data.email || '').trim() || '',
+      national_id: nationalId || '',
       trip_id: String(t.id),
       trip_title: t.destination,
       trip_type: t.type,
       depart_date: t.departDate,
       pax,
       total: t.pricePerPerson * pax,
-      customer_name: name,
-      customer_phone: phone,
-      customer_email: String(data.email || '').trim() || null,
-      national_id: nationalId || null,
-      notes: String(data.notes || '').trim() || null,
-      branch_visit: branch,
-      passport_path: passportPath,
       payment_method: method,
-      payment_proof_path: proofPath,
-      payment_status: method === 'branch' ? 'unpaid' : 'proof',
-      status: 'new'
+      branch,
+      notes: String(data.notes || '').trim() || ''
     };
-    const ins = await SB.db.insert('bookings', booking);
-    const saved = ins && ins[0];
-    if (!saved) throw new Error('لم يتم حفظ الحجز');
+    const C = window.SB_CONFIG || {};
+    const res = await fetch(C.url + '/rest/v1/rpc/submit_booking_full', {
+      method: 'POST',
+      headers: { apikey: C.anon, Authorization: 'Bearer ' + ((SB.auth.session() && SB.auth.session().access_token) || C.anon), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p: payload, p_passport: passportPath, p_proof: proofPath })
+    });
+    let out = null;
+    try { out = await res.json(); } catch (e) { out = null; }
+    if (!res.ok || !out || !out.ok) {
+      throw new Error((out && (out.message || out.hint || out.details)) || 'لم يتم حفظ الحجز');
+    }
+    let saved = { id: out.id, ref: out.ref };
+    try {
+      const rows = await SB.db.select('bookings', 'select=*&id=eq.' + out.id);
+      if (rows && rows[0]) saved = rows[0];
+    } catch (e) { /* نعرض برقم الطلب على أي حال */ }
     await loadMe();
     showSuccess(saved, t, pax, method, phone);
   } catch (e) {
@@ -1787,8 +1808,8 @@ async function boot() {
   try {
     await SB.auth.init();
     await loadMe();
-    // أول دخول بجوجل: نعمل ملف عميل تلقائيًا
-    if (ME && ME.profile && !ME.customer) {
+    // أول دخول بجوجل: نعمل ملف عميل تلقائيًا (من غير حساب الضيوف)
+    if (ME && ME.profile && !ME.customer && !(ME.user && ME.user.is_anonymous)) {
       try {
         const row = await SB.db.insert('customers', {
           user_id: ME.user.id,
